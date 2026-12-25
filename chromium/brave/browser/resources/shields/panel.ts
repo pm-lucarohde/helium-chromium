@@ -52,13 +52,19 @@ export class ShieldsPanelElement extends CrLitElement {
     PanelHandlerFactory.getRemote().createPanelHandler(
         this.panel_.$.bindNewPipeAndPassRemote(),
         this.handler_.$.bindNewPipeAndPassReceiver());
-    this.update_().then(() => this.handler_.showUI());
-    // The page is kept for a while after the bubble was closed.
+    this.show_();
+    // The page is kept for a while after the bubble was closed. It has to ask
+    // for the bubble again every time.
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        this.update_();
+        this.show_();
       }
     });
+  }
+
+  private async show_() {
+    await this.update_();
+    this.handler_.showUI();
   }
 
   private async update_() {

@@ -88,7 +88,7 @@
     Require HTTPS
   </message>
   <message name="IDS_SHIELDS_HTTPS_STANDARD" desc="Option for HTTPS upgrades.">
-    Upgrade to HTTPS if possible
+    Prefer HTTPS
   </message>
   <message name="IDS_SHIELDS_HTTPS_DISABLED" desc="Option for HTTPS upgrades.">
     Don't upgrade

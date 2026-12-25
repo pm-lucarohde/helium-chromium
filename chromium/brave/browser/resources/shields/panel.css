@@ -120,3 +120,7 @@ h3 {
   color: var(--color-sys-on-surface-subtle);
   padding: 20px 16px;
 }
+
+#settings {
+  margin-inline-start: auto;
+}
