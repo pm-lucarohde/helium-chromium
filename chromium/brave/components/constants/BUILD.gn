@@ -1,0 +1,13 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+# Only the headers that Shields needs
+source_set("constants") {
+  sources = [
+    "brave_switches.h",
+    "pref_names.h",
+    "url_constants.h",
+  ]
+  deps = [ "//base" ]
+}

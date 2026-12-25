@@ -1,0 +1,25 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+# Replaces brave-core's component of the same name. The data files come from
+# their public repository instead of Brave's component update server.
+component("browser") {
+  output_name = "brave_component_updater"
+  defines = [ "IS_BRAVE_COMPONENT_UPDATER_IMPL" ]
+
+  sources = [
+    "dat_file_util.cc",
+    "dat_file_util.h",
+    "local_data_files_observer.cc",
+    "local_data_files_observer.h",
+    "local_data_files_service.cc",
+    "local_data_files_service.h",
+  ]
+
+  deps = [
+    "//base",
+    "//components/helium_shields",
+    "//url",
+  ]
+}
