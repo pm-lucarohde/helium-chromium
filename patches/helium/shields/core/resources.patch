@@ -1,0 +1,29 @@
+--- a/chrome/chrome_paks.gni
++++ b/chrome/chrome_paks.gni
+@@ -157,6 +157,7 @@ template("chrome_extra_paks") {
+       "$root_gen_dir/third_party/blink/public/resources/blink_resources.pak",
+       "$root_gen_dir/third_party/blink/public/resources/inspector_overlay_resources.pak",
+       "$root_gen_dir/third_party/blink/public/strings/permission_element_generated_strings.pak",
++      "$root_gen_dir/third_party/shields_resources/shields_resources.pak",
+       "$root_gen_dir/third_party/ublock/resources/ublock_resources.pak",
+       "$root_gen_dir/ui/resources/ui_lottie_resources.pak",
+       "$root_gen_dir/ui/webui/resources/webui_resources.pak",
+@@ -195,6 +196,7 @@ template("chrome_extra_paks") {
+       "//third_party/blink/public:devtools_inspector_resources",
+       "//third_party/blink/public:resources",
+       "//third_party/blink/public/strings:permission_element_generated_strings",
++      "//third_party/shields_resources",
+       "//third_party/ublock",
+       "//ui/resources:ui_lottie_resources_grd",
+       "//ui/webui/resources",
+--- a/tools/gritsettings/resource_ids.spec
++++ b/tools/gritsettings/resource_ids.spec
+@@ -228,7 +228,7 @@
+     "META": {"sizes": {"includes": [45]}},
+     "includes": [2800],
+   },
+-  "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/ash/extended_updates/resources.grd": {
++  "third_party/shields_resources/shields_resources.grd": {
+     "META": {"sizes": {"includes": [20]}},
+     "includes": [2820],
+   },

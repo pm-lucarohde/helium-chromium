@@ -1,0 +1,13 @@
+Name: Shields scriptlets and redirect resources
+Short Name: shields_resources
+URL: https://github.com/gorhill/uBlock, https://github.com/brave/adblock-resources
+Version: uBlock Origin 1.77.4 (107ff911f2c091fb38ef9b3d3c7e84e2d0eb18fa), adblock-resources f86113be156df2728634820d8b53fbda6d7da84f
+License: GPL-3.0, MPL-2.0
+License File: ../../LICENSE
+Shipped: yes
+Security Critical: yes
+
+Description:
+What "+js(...)" and "$redirect" rules in filter lists refer to. Bundled instead
+of downloaded, because it is code that runs in web pages. resources.json is
+generated with devutils/update_shields_resources.mjs.

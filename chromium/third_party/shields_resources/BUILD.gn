@@ -1,0 +1,15 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+import("//tools/grit/grit_rule.gni")
+
+grit("shields_resources") {
+  source = "shields_resources.grd"
+  use_brotli = true
+  output_dir = "$root_gen_dir/third_party/shields_resources"
+  outputs = [
+    "grit/shields_resources.h",
+    "shields_resources.pak",
+  ]
+}
