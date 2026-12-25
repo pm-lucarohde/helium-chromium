@@ -15,18 +15,9 @@
 #include "base/memory/weak_ptr.h"
 #include "brave/browser/net/brave_ad_block_csp_network_delegate_helper.h"
 #include "brave/browser/net/brave_ad_block_tp_network_delegate_helper.h"
-#include "brave/browser/net/brave_common_static_redirect_network_delegate_helper.h"
-#include "brave/browser/net/brave_reduce_language_network_delegate_helper.h"
-#include "brave/browser/net/brave_service_key_network_delegate_helper.h"
-#include "brave/browser/net/brave_site_hacks_network_delegate_helper.h"
 #include "brave/browser/net/brave_stp_util.h"
-#include "brave/browser/net/brave_user_agent_network_delegate_helper.h"
-#include "brave/browser/net/global_privacy_control_network_delegate_helper.h"
 #include "brave/browser/net/url_context.h"
-#include "brave/components/brave_ads/buildflags/buildflags.h"
 #include "brave/components/brave_shields/core/common/features.h"
-#include "brave/components/brave_user_agent/common/features.h"
-#include "brave/components/brave_wallet/common/buildflags/buildflags.h"
 #include "brave/components/constants/pref_names.h"
 #include "chrome/browser/browser_process.h"
 #include "content/public/browser/browser_task_traits.h"
@@ -37,14 +28,6 @@
 #include "net/base/features.h"
 #include "net/base/net_errors.h"
 #include "third_party/blink/public/common/features.h"
-
-#if BUILDFLAG(ENABLE_BRAVE_ADS)
-#include "brave/browser/net/search_ads_header_network_delegate_helper.h"
-#endif  // BUILDFLAG(ENABLE_BRAVE_ADS)
-
-#if BUILDFLAG(ENABLE_BRAVE_WALLET)
-#include "brave/browser/net/decentralized_dns_network_delegate_helper.h"
-#endif
 
 template <template <typename> class T>
 static bool IsInternalScheme(T<brave::BraveRequestInfo> ctx) {
@@ -68,57 +51,8 @@ BraveRequestHandlerImpl<T>::~BraveRequestHandlerImpl() = default;
 
 template <template <typename> class T>
 void BraveRequestHandlerImpl<T>::SetupCallbacks() {
-  brave::OnBeforeURLRequestCallback callback =
-      base::BindRepeating(brave::OnBeforeURLRequest_SiteHacksWork<T>);
-  before_url_request_callbacks_.push_back(callback);
-
-  callback = base::BindRepeating(brave::OnBeforeURLRequest_AdBlockTPPreWork<T>);
-  before_url_request_callbacks_.push_back(callback);
-
-  callback = base::BindRepeating(
-      brave::OnBeforeURLRequest_CommonStaticRedirectWork<T>);
-  before_url_request_callbacks_.push_back(callback);
-
-#if BUILDFLAG(ENABLE_BRAVE_WALLET)
-  callback = base::BindRepeating(
-      decentralized_dns::OnBeforeURLRequest_DecentralizedDnsPreRedirectWork<T>);
-  before_url_request_callbacks_.push_back(callback);
-#endif
-
-  brave::OnBeforeStartTransactionCallback start_transaction_callback =
-      base::BindRepeating(brave::OnBeforeStartTransaction_SiteHacksWork<T>);
-  before_start_transaction_callbacks_.push_back(start_transaction_callback);
-
-  if (base::FeatureList::IsEnabled(
-          brave_user_agent::features::kUseBraveUserAgent)) {
-    start_transaction_callback =
-        base::BindRepeating(brave::OnBeforeStartTransaction_UserAgentWork<T>);
-    before_start_transaction_callbacks_.push_back(start_transaction_callback);
-  }
-
-  if (base::FeatureList::IsEnabled(
-          blink::features::kBraveGlobalPrivacyControl)) {
-    start_transaction_callback = base::BindRepeating(
-        brave::OnBeforeStartTransaction_GlobalPrivacyControlWork<T>);
-    before_start_transaction_callbacks_.push_back(start_transaction_callback);
-  }
-
-  start_transaction_callback =
-      base::BindRepeating(brave::OnBeforeStartTransaction_BraveServiceKey<T>);
-  before_start_transaction_callbacks_.push_back(start_transaction_callback);
-
-  if (base::FeatureList::IsEnabled(
-          brave_shields::features::kBraveReduceLanguage)) {
-    start_transaction_callback = base::BindRepeating(
-        brave::OnBeforeStartTransaction_ReduceLanguageWork<T>);
-    before_start_transaction_callbacks_.push_back(start_transaction_callback);
-  }
-
-#if BUILDFLAG(ENABLE_BRAVE_ADS)
-  start_transaction_callback =
-      base::BindRepeating(brave::OnBeforeStartTransaction_SearchAdsHeader<T>);
-  before_start_transaction_callbacks_.push_back(start_transaction_callback);
-#endif  // BUILDFLAG(ENABLE_BRAVE_ADS)
+  before_url_request_callbacks_.push_back(
+      base::BindRepeating(brave::OnBeforeURLRequest_AdBlockTPPreWork<T>));
 
   if (base::FeatureList::IsEnabled(
           ::brave_shields::features::kBraveAdblockCspRules)) {

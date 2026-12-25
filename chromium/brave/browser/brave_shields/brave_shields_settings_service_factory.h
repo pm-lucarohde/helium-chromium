@@ -34,6 +34,8 @@ class BraveShieldsSettingsServiceFactory : public ProfileKeyedServiceFactory {
   // ProfileKeyedServiceFactory overrides:
   std::unique_ptr<KeyedService> BuildServiceInstanceForBrowserContext(
       content::BrowserContext* context) const override;
+  void RegisterProfilePrefs(
+      user_prefs::PrefRegistrySyncable* registry) override;
 };
 
 #endif  // BRAVE_BROWSER_BRAVE_SHIELDS_BRAVE_SHIELDS_SETTINGS_SERVICE_FACTORY_H_

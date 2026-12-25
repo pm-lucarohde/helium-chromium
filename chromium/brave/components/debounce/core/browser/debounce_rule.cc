@@ -161,7 +161,8 @@ void DebounceRule::RegisterJSONConverter(
 // All eTLD+1 calculations for debouncing should flow through here so they
 // are consistent in their private registries configuration.
 const std::string DebounceRule::GetETLDForDebounce(std::string_view host) {
-  std::string_view host_piece = URLPattern::CanonicalizeHostForMatching(host);
+  std::string_view host_piece =
+      base::TrimString(host, ".", base::TRIM_TRAILING);
   return net::registry_controlled_domains::GetDomainAndRegistry(
       host_piece, net::registry_controlled_domains::PrivateRegistryFilter::
                       EXCLUDE_PRIVATE_REGISTRIES);

@@ -45,7 +45,7 @@ namespace {
 constexpr base::TimeDelta kCheckInterval = base::Minutes(15);
 constexpr base::TimeDelta kUpdateInterval = base::Hours(12);
 
-constexpr size_t kMaxSourceSize = 32 * 1024 * 1024;
+constexpr int64_t kMaxSourceSize = 32 * 1024 * 1024;
 
 constexpr base::FilePath::CharType kStateFile[] =
     FILE_PATH_LITERAL("state.json");
@@ -70,11 +70,18 @@ constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
 // What came back for one source
 struct Fetched {
   size_t index = 0;
-  // Not set if the source didn't change or couldn't be downloaded
-  std::optional<std::string> body;
+  // Empty if the source didn't change or couldn't be downloaded
+  base::FilePath download;
   std::string etag;
   bool failed = false;
 };
+
+// Overwritten by the next download, so nothing piles up if a job is dropped.
+base::FilePath DownloadPath(const base::FilePath& bundle_directory,
+                            size_t index) {
+  return bundle_directory.AppendASCII("download-" +
+                                      base::NumberToString(index));
+}
 
 base::FilePath SourcePath(const base::FilePath& directory, size_t index) {
   return directory.AppendASCII("source-" + base::NumberToString(index));
@@ -135,12 +142,11 @@ class ListFetcher::Job {
     for (const GURL& source : bundle.sources) {
       urls_.push_back(source.spec());
     }
-    auto barrier = base::BarrierCallback<Fetched>(
-        urls_.size(),
-        base::BindOnce(&Job::OnAllFetched, weak_factory_.GetWeakPtr()));
-    for (size_t i = 0; i < bundle.sources.size(); ++i) {
-      Fetch(url_loader_factory, bundle.sources[i], i, barrier);
-    }
+    file_task_runner_->PostTaskAndReplyWithResult(
+        FROM_HERE, base::BindOnce(&base::CreateDirectory, bundle_directory_),
+        base::BindOnce(&Job::FetchAll, weak_factory_.GetWeakPtr(),
+                       base::WrapRefCounted(url_loader_factory),
+                       bundle.sources));
   }
 
  private:
@@ -155,6 +161,19 @@ class ListFetcher::Job {
       }
     }
     return std::nullopt;
+  }
+
+  // A missing directory lets the downloads fail.
+  void FetchAll(
+      scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
+      const std::vector<GURL>& sources,
+      bool directory_exists) {
+    auto barrier = base::BarrierCallback<Fetched>(
+        sources.size(),
+        base::BindOnce(&Job::OnAllFetched, weak_factory_.GetWeakPtr()));
+    for (size_t i = 0; i < sources.size(); ++i) {
+      Fetch(url_loader_factory.get(), sources[i], i, barrier);
+    }
   }
 
   void Fetch(network::SharedURLLoaderFactory* url_loader_factory,
@@ -178,17 +197,17 @@ class ListFetcher::Job {
     loader->SetTimeoutDuration(base::Minutes(2));
     auto* loader_ptr = loader.get();
     loaders_.push_back(std::move(loader));
-    loader_ptr->DownloadToString(
+    loader_ptr->DownloadToFile(
         url_loader_factory,
         base::BindOnce(&Job::OnFetched, weak_factory_.GetWeakPtr(), index,
                        loader_ptr, std::move(done)),
-        kMaxSourceSize);
+        DownloadPath(bundle_directory_, index), kMaxSourceSize);
   }
 
   void OnFetched(size_t index,
                  network::SimpleURLLoader* loader,
                  base::RepeatingCallback<void(Fetched)> done,
-                 std::optional<std::string> body) {
+                 base::FilePath download) {
     Fetched result;
     result.index = index;
     const auto* info = loader->ResponseInfo();
@@ -197,8 +216,8 @@ class ListFetcher::Job {
       done.Run(std::move(result));
       return;
     }
-    if (body && IsPlausible(*body)) {
-      result.body = std::move(body);
+    if (!download.empty()) {
+      result.download = std::move(download);
       result.etag =
           headers ? headers->GetNormalizedHeader("ETag").value_or("") : "";
     } else {
@@ -280,12 +299,20 @@ std::pair<bool, ListFetcher::State> ListFetcher::Job::Commit(
   bool any = false;
   for (Fetched& result : results) {
     const size_t i = result.index;
-    if (result.body) {
-      bodies[i] = std::move(*result.body);
-      etags[i] = std::move(result.etag);
-      changed = true;
-      any = true;
-      continue;
+    if (!result.download.empty()) {
+      const bool usable =
+          base::ReadFileToString(result.download, &bodies[i]) &&
+          IsPlausible(bodies[i]);
+      base::DeleteFile(result.download);
+      if (usable) {
+        etags[i] = std::move(result.etag);
+        changed = true;
+        any = true;
+        continue;
+      }
+      LOG(WARNING) << "Not a list: " << urls[i];
+      bodies[i].clear();
+      result.failed = true;
     }
     complete &= !result.failed;
     // Unchanged or unreachable, use the version from last time

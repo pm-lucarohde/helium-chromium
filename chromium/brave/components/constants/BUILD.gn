@@ -6,6 +6,7 @@
 source_set("constants") {
   sources = [
     "brave_switches.h",
+    "network_constants.h",
     "pref_names.h",
     "url_constants.h",
   ]

@@ -293,7 +293,10 @@ void DomainBlockNavigationThrottle::ShowInterstitial() {
 }
 
 void DomainBlockNavigationThrottle::Enable1PESAndResume() {
-  DCHECK(ephemeral_storage_service_);
+  if (!ephemeral_storage_service_) {
+    Resume();
+    return;
+  }
   DomainBlockTabStorage* tab_storage = DomainBlockTabStorage::FromWebContents(
       navigation_handle()->GetWebContents());
   if (ephemeral_storage_service_->Is1PESEnabledForUrl(

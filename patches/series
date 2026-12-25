@@ -509,3 +509,4 @@ helium/shields/core/resources.patch
 helium/shields/core/content-settings.patch
 helium/shields/core/strings.patch
 helium/shields/core/list-subscriptions.patch
+helium/shields/core/browser-hooks.patch

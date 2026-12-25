@@ -72,6 +72,11 @@ chromium_src/net/base/features.cc
 chromium_src/net/base/features.h
 chromium_src/net/base/url_util.cc
 chromium_src/net/base/url_util.h
+browser/net/brave_stp_util.cc
+browser/net/brave_stp_util.h
+browser/net/features.cc
+browser/net/features.h
+components/constants/network_constants.h
 
 # Navigation and storage protections
 components/debounce

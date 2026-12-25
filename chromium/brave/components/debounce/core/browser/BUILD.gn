@@ -17,7 +17,6 @@ source_set("browser") {
     "//base",
     "//brave/components/brave_component_updater/browser",
     "//brave/components/debounce/core/common",
-    "//brave/extensions:common",
     "//components/keyed_service/core",
     "//components/prefs",
     "//components/user_prefs",

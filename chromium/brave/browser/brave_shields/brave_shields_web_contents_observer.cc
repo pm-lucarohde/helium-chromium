@@ -14,13 +14,11 @@
 #include "base/feature_list.h"
 #include "base/strings/utf_string_conversions.h"
 #include "brave/browser/brave_shields/brave_shields_settings_service_factory.h"
-#include "brave/components/brave_perf_predictor/browser/perf_predictor_tab_helper.h"
 #include "brave/components/brave_shields/core/browser/brave_shields_settings_service.h"
 #include "brave/components/brave_shields/core/browser/brave_shields_utils.h"
 #include "brave/components/brave_shields/core/common/brave_shield_constants.h"
 #include "brave/components/brave_shields/core/common/pref_names.h"
 #include "brave/components/brave_shields/core/common/shields_settings.mojom.h"
-#include "brave/components/brave_user_agent/browser/brave_user_agent_exceptions.h"
 #include "brave/components/containers/buildflags/buildflags.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/profiles/profile.h"
@@ -162,10 +160,6 @@ void BraveShieldsWebContentsObserver::DispatchBlockedEvent(
             pref_service->GetUint64(prefs::kFingerprintingBlocked) + 1);
       }
     }
-  }
-  if (rfh->IsActive()) {
-    brave_perf_predictor::PerfPredictorTabHelper::DispatchBlockedEvent(
-        request_url.spec(), render_frame_token);
   }
 }
 
@@ -362,7 +356,7 @@ void BraveShieldsWebContentsObserver::SendShieldsSettings(
       farbling_level, farbling_token, allowed_scripts_,
       brave_shields::IsReduceLanguageEnabledForProfile(pref_service),
       IsJsBlockingEnforced(rfh->GetBrowserContext(), primary_url),
-      brave_user_agent::ShouldHideBraveBrand(primary_url)));
+      /*hide_brave_brand=*/false));
 }
 
 void BraveShieldsWebContentsObserver::BindReceiver(

@@ -1,0 +1,46 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+source_set("browser_process") {
+  sources = [
+    "brave_browser_process.cc",
+    "brave_browser_process.h",
+  ]
+}
+
+source_set("shields") {
+  sources = [
+    "brave_browser_process_impl.cc",
+    "brave_browser_process_impl.h",
+    "shields_content_browser_client.cc",
+    "shields_content_browser_client.h",
+    "shields_main_extra_parts.cc",
+    "shields_main_extra_parts.h",
+  ]
+
+  public_deps = [ "//chrome/browser:chrome_content_browser_client" ]
+
+  deps = [
+    ":browser_process",
+    "//base",
+    "//brave/browser/brave_shields:brave_shields_impl",
+    "//brave/browser/net",
+    "//brave/components/brave_component_updater/browser",
+    "//brave/components/brave_shields/content/browser",
+    "//brave/components/brave_shields/core/common:mojom",
+    "//brave/components/debounce/core/browser",
+    "//brave/components/debounce/core/common",
+    "//brave/components/https_upgrade_exceptions/browser",
+    "//chrome/browser",
+    "//chrome/browser:browser_process",
+    "//chrome/browser/content_settings:content_settings_factory",
+    "//chrome/browser/profiles",
+    "//components/helium_shields",
+    "//content/public/browser",
+    "//mojo/public/cpp/bindings",
+    "//net",
+    "//services/network/public/cpp",
+    "//third_party/blink/public/common",
+  ]
+}

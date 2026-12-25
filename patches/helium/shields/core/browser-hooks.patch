@@ -1,0 +1,536 @@
+--- a/chrome/BUILD.gn
++++ b/chrome/BUILD.gn
+@@ -274,6 +274,7 @@ if (!is_android && !is_mac) {
+         # Chromium functionality directly into the executable.
+         ":dependencies",
+         "//chrome/app:chrome_crash_reporter_client",
++        "//brave/browser:shields",
+         "//chrome/browser:chrome_content_browser_client",
+         "//chrome/browser:chrome_process_singleton",
+         "//chrome/browser:process_singleton",
+@@ -410,6 +411,7 @@ if (is_win) {
+       "//chrome/app:chrome_dll_resources",
+       "//chrome/app:command_ids",
+       "//chrome/app/theme:chrome_unscaled_resources",
++      "//brave/browser:shields",
+       "//chrome/browser:chrome_content_browser_client",
+       "//chrome/browser:chrome_process_singleton",
+       "//chrome/browser:process_singleton",
+@@ -1338,6 +1340,7 @@ if (is_win) {
+       "//chrome/app:chrome_crash_user_streams",
+       "//chrome/app:command_ids",
+       "//chrome/browser:chrome_browser_application_mac",
++      "//brave/browser:shields",
+       "//chrome/browser:chrome_content_browser_client",
+       "//chrome/browser:chrome_process_singleton",
+       "//chrome/browser:process_singleton",
+@@ -1839,6 +1842,7 @@ if (is_android) {
+     deps = [
+       ":dependencies",
+       "//chrome/app:chrome_crash_reporter_client",
++      "//brave/browser:shields",
+       "//chrome/browser:chrome_content_browser_client",
+       "//chrome/browser:defaults",
+       "//chrome/browser:process_singleton",
+--- a/chrome/app/chrome_main_delegate.cc
++++ b/chrome/app/chrome_main_delegate.cc
+@@ -187,6 +187,7 @@
+ 
+ #if !defined(BUILDING_CHROME_RENDERER)
+ #include "chrome/browser/buildflags.h"  // nogncheck
++#include "brave/browser/shields_content_browser_client.h"  // nogncheck
+ #include "chrome/browser/chrome_content_browser_client.h"  // nogncheck
+ #include "chrome/browser/chrome_resource_bundle_helper.h"  // nogncheck
+ #include "chrome/browser/defaults.h"  // nogncheck
+@@ -1925,7 +1926,7 @@ content::ContentBrowserClient*
+ ChromeMainDelegate::CreateContentBrowserClient() {
+ #if !defined(BUILDING_CHROME_RENDERER)
+   chrome_content_browser_client_ =
+-      std::make_unique<ChromeContentBrowserClient>();
++      std::make_unique<ShieldsContentBrowserClient>();
+ #if !BUILDFLAG(IS_ANDROID)
+   // Android does this in `ChromeMainDelegateAndroid::PreSandboxStartup`.
+   CHECK(sampling_profiler_);
+--- a/chrome/browser/prefs/BUILD.gn
++++ b/chrome/browser/prefs/BUILD.gn
+@@ -59,6 +59,9 @@ source_set("impl") {
+   deps = [
+     ":prefs",
+     ":util",
++    "//brave/components/brave_shields/content/browser",
++    "//brave/components/brave_shields/core/browser",
++    "//brave/components/brave_shields/core/common",
+     "//chrome/browser:browser_process",
+     "//chrome/browser:browser_process_impl",
+     "//chrome/browser:chrome_content_browser_client",
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -18,6 +18,9 @@
+ #include "base/time/time.h"
+ #include "base/trace_event/trace_event.h"
+ #include "build/android_buildflags.h"
++#include "brave/components/brave_shields/content/browser/ad_block_service.h"
++#include "brave/components/brave_shields/core/browser/brave_shields_p3a.h"
++#include "brave/components/brave_shields/core/common/pref_names.h"
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/about_flags.h"
+@@ -1784,6 +1787,12 @@ std::string GetCountry() {
+ }
+ 
+ void RegisterLocalState(PrefRegistrySimple* registry) {
++  brave_shields::RegisterPrefsForAdBlockService(registry);
++  brave_shields::RegisterPrefsForAdBlockServiceForMigration(registry);
++  brave_shields::RegisterShieldsP3ALocalPrefs(registry);
++  registry->RegisterBooleanPref(
++      brave_shields::prefs::kAllowElementBlockerInPrivateMode, false);
++
+   // Call outs to individual subsystems that register Local State (browser-wide)
+   // prefs en masse. See RegisterProfilePrefs for per-profile prefs. Please
+   // keep this list alphabetized.
+--- a/chrome/browser/ui/tabs/BUILD.gn
++++ b/chrome/browser/ui/tabs/BUILD.gn
+@@ -557,6 +557,7 @@ if (!is_android) {
+       ":tab_strip",
+       ":tabs",
+       ":utils",
++      "//brave/browser/brave_shields",
+       "//brave/browser/containers",
+       "//brave/components/containers/content/browser",
+       "//brave/components/containers/core/common",
+--- a/chrome/browser/ui/tabs/public/tab_features.h
++++ b/chrome/browser/ui/tabs/public/tab_features.h
+@@ -188,6 +188,10 @@ namespace content {
+ class WebContents;
+ }  // namespace content
+ 
++namespace brave_shields {
++class BraveShieldsTabHelper;
++}  // namespace brave_shields
++
+ namespace containers {
+ class ContainerTabTracker;
+ }  // namespace containers
+@@ -991,6 +995,9 @@ class TabFeatures {
+ 
+   std::unique_ptr<containers::ContainerTabTracker> container_tab_tracker_;
+ 
++  std::unique_ptr<brave_shields::BraveShieldsTabHelper>
++      brave_shields_tab_helper_;
++
+   // Must be the last member.
+   base::WeakPtrFactory<TabFeatures> weak_factory_{this};
+ };
+--- a/chrome/browser/ui/tabs/tab_features.cc
++++ b/chrome/browser/ui/tabs/tab_features.cc
+@@ -16,6 +16,8 @@
+ #include "base/no_destructor.h"
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/time/default_tick_clock.h"
++#include "brave/browser/brave_shields/brave_shields_tab_helper.h"
++#include "brave/browser/brave_shields/brave_shields_web_contents_observer.h"
+ #include "brave/browser/containers/container_tab_tracker.h"
+ #include "brave/components/containers/core/common/features.h"
+ #include "chrome/browser/actor/actor_keyed_service.h"
+@@ -1077,6 +1079,11 @@ void TabFeatures::Init(TabInterface& tab
+     container_tab_tracker_ = containers::ContainerTabTracker::MaybeCreate(tab);
+   }
+ 
++  brave_shields::BraveShieldsWebContentsObserver::CreateForWebContents(
++      tab.GetContents());
++  brave_shields_tab_helper_ =
++      std::make_unique<brave_shields::BraveShieldsTabHelper>(tab);
++
+ #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
+     BUILDFLAG(IS_CHROMEOS)
+   if (base::FeatureList::IsEnabled(enterprise_reporting::kSaasUsageReporting)) {
+@@ -1524,6 +1531,9 @@ TabFeatures::SetTabContextualizationCont
+ void TabFeatures::WillDiscardContents(tabs::TabInterface* tab,
+                                       content::WebContents* old_contents,
+                                       content::WebContents* new_contents) {
++  brave_shields::BraveShieldsWebContentsObserver::CreateForWebContents(
++      new_contents);
++
+   CHECK_EQ(old_contents, tab->GetContents(), base::NotFatalUntil::M162);
+ 
+   Profile* profile = tab->GetBrowserWindowInterface()->GetProfile();
+--- a/content/browser/websockets/websocket_connector_impl.cc
++++ b/content/browser/websockets/websocket_connector_impl.cc
+@@ -144,9 +144,10 @@ void WebSocketConnectorImpl::Connect(
+       network_restrictions_id_, target_address_space, target_network);
+ 
+   if (GetContentClient()->browser()->WillInterceptWebSocket(frame)) {
+-    GetContentClient()->browser()->CreateWebSocket(
++    GetContentClient()->browser()->CreateWebSocketWithFrameId(
+         frame, std::move(factory), url, isolation_info_.site_for_cookies(),
+-        user_agent, std::move(handshake_client), std::move(options));
++        user_agent, std::move(handshake_client), std::move(options),
++        frame_id_.child_id.value(), origin_);
+     return;
+   }
+ 
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -1198,6 +1198,21 @@ void ContentBrowserClient::CreateWebSock
+   NOTREACHED();
+ }
+ 
++void ContentBrowserClient::CreateWebSocketWithFrameId(
++    RenderFrameHost* frame,
++    WebSocketFactory factory,
++    const GURL& url,
++    const net::SiteForCookies& site_for_cookies,
++    const std::optional<std::string>& user_agent,
++    mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>
++        handshake_client,
++    WebSocketOptions options,
++    int process_id,
++    const url::Origin& initiator_origin) {
++  CreateWebSocket(frame, std::move(factory), url, site_for_cookies, user_agent,
++                  std::move(handshake_client), std::move(options));
++}
++
+ void ContentBrowserClient::WillCreateWebTransport(
+     int process_id,
+     int frame_routing_id,
+--- a/content/public/browser/content_browser_client.h
++++ b/content/public/browser/content_browser_client.h
+@@ -2129,6 +2129,20 @@ class CONTENT_EXPORT ContentBrowserClien
+           handshake_client,
+       WebSocketOptions options);
+ 
++  // Same as `CreateWebSocket`, but also has the process and the origin of the
++  // initiator, for shared and service workers, which have no frame.
++  virtual void CreateWebSocketWithFrameId(
++      RenderFrameHost* frame,
++      WebSocketFactory factory,
++      const GURL& url,
++      const net::SiteForCookies& site_for_cookies,
++      const std::optional<std::string>& user_agent,
++      mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>
++          handshake_client,
++      WebSocketOptions options,
++      int process_id,
++      const url::Origin& initiator_origin);
++
+   // Allows the embedder to control if establishing a WebTransport connection is
+   // allowed.
+   //
+--- a/chrome/browser/ui/webui/settings/site_settings_helper.cc
++++ b/chrome/browser/ui/webui/settings/site_settings_helper.cc
+@@ -257,6 +257,47 @@ constexpr auto kContentSettingsTypeGroup
+     {ContentSettingsType::SUSPICIOUS_SITE_WARNING_DATA, nullptr},
+     {ContentSettingsType::WEBAUTHN_AMBIENT_SIGNIN_DATA, nullptr},
+     {ContentSettingsType::HELIUM_DRM, "helium-drm"},
++    // Shields has its own settings page.
++    {ContentSettingsType::BRAVE_ADS, nullptr},
++    {ContentSettingsType::BRAVE_COSMETIC_FILTERING, nullptr},
++    {ContentSettingsType::BRAVE_TRACKERS, nullptr},
++    {ContentSettingsType::BRAVE_HTTP_UPGRADABLE_RESOURCES, nullptr},
++    {ContentSettingsType::BRAVE_FINGERPRINTING_V2, nullptr},
++    {ContentSettingsType::BRAVE_SHIELDS, nullptr},
++    {ContentSettingsType::BRAVE_REFERRERS, nullptr},
++    {ContentSettingsType::BRAVE_COOKIES, nullptr},
++    {ContentSettingsType::BRAVE_SPEEDREADER, nullptr},
++    {ContentSettingsType::BRAVE_ETHEREUM, nullptr},
++    {ContentSettingsType::BRAVE_SOLANA, nullptr},
++    {ContentSettingsType::BRAVE_GOOGLE_SIGN_IN, nullptr},
++    {ContentSettingsType::BRAVE_HTTPS_UPGRADE, nullptr},
++    {ContentSettingsType::BRAVE_REMEMBER_1P_STORAGE, nullptr},
++    {ContentSettingsType::BRAVE_OPEN_AI_CHAT, nullptr},
++    {ContentSettingsType::BRAVE_AUTO_SHRED, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_NONE, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_AUDIO, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_CANVAS, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_DEVICE_MEMORY, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_EVENT_SOURCE_POOL, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_FONT, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_HARDWARE_CONCURRENCY, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_KEYBOARD, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_LANGUAGE, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_MEDIA_DEVICES, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_PLUGINS, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_SCREEN, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_SPEECH_SYNTHESIS, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_USB_DEVICE_SERIAL_NUMBER, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_USER_AGENT, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_WEBGL, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_WEBGL2, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_WEBGPU, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_WEB_SOCKETS_POOL, nullptr},
++    {ContentSettingsType::BRAVE_WEBCOMPAT_ALL, nullptr},
++    {ContentSettingsType::BRAVE_SHIELDS_METADATA, nullptr},
++    {ContentSettingsType::BRAVE_CARDANO, nullptr},
++    {ContentSettingsType::BRAVE_PSST, nullptr},
++    {ContentSettingsType::BRAVE_POLKADOT, nullptr},
+ });
+ 
+ static_assert(
+@@ -708,6 +749,8 @@ std::string SiteSettingSourceToString(co
+       return "policy";
+     case SiteSettingSource::kPreference:
+       return "preference";
++    case SiteSettingSource::kRemoteList:
++      return "remote-list";
+     case SiteSettingSource::kNumSources:
+       NOTREACHED();
+   }
+@@ -716,6 +759,8 @@ std::string SiteSettingSourceToString(co
+ SiteSettingSource ProviderTypeToSiteSettingsSource(
+     const ProviderType provider_type) {
+   switch (provider_type) {
++    case ProviderType::kRemoteListProvider:
++      return SiteSettingSource::kRemoteList;
+     case ProviderType::kWebuiAllowlistProvider:
+     case ProviderType::kComponentExtensionProvider:
+       return SiteSettingSource::kAllowlist;
+@@ -745,6 +790,8 @@ SiteSettingSource ProviderTypeToSiteSett
+ std::string_view ProviderToDefaultSettingSourceString(
+     const ProviderType provider) {
+   switch (provider) {
++    case ProviderType::kRemoteListProvider:
++      return "remote_list";
+     case ProviderType::kPolicyProvider:
+       return "policy";
+     case ProviderType::kSupervisedProvider:
+--- a/chrome/browser/ui/webui/settings/site_settings_helper.h
++++ b/chrome/browser/ui/webui/settings/site_settings_helper.h
+@@ -66,6 +66,7 @@ enum class SiteSettingSource {
+   kHostedApp,
+   kPreference,
+   kDefault,
++  kRemoteList,
+   kNumSources,
+ };
+ 
+--- a/components/permissions/permission_uma_util.cc
++++ b/components/permissions/permission_uma_util.cc
+@@ -1626,6 +1626,9 @@ void PermissionUmaUtil::RecordTimeElapse
+     case SettingSource::kOsJavascriptOptimizer:
+       source_suffix = "FromOsJavascriptOptimizer";
+       break;
++    case SettingSource::kRemoteList:
++      source_suffix = "FromRemoteList";
++      break;
+   }
+   base::UmaHistogramCustomCounts(base_histogram, delta.InSeconds(), 1,
+                                  base::Days(365).InSeconds(), 100);
+--- a/content/browser/renderer_host/navigation_request.cc
++++ b/content/browser/renderer_host/navigation_request.cc
+@@ -11187,6 +11187,22 @@ void NavigationHandle::SetBypassRedirect
+   }
+ }
+ 
++bool NavigationHandle::HasBypassRedirectChecksForNextRedirect(
++    FrameTreeNodeId frame_tree_node_id,
++    int64_t navigation_id) {
++  FrameTreeNode* frame_tree_node =
++      FrameTreeNode::GloballyFindByID(frame_tree_node_id);
++  if (!frame_tree_node || !frame_tree_node->navigation_request() ||
++      frame_tree_node->navigation_request()->GetNavigationId() !=
++          navigation_id) {
++    return false;
++  }
++  NavigationRequest* request = frame_tree_node->navigation_request();
++  const bool bypass = request->ConsumeBypassRedirectChecksForNextRedirect();
++  request->SetBypassRedirectChecksForNextRedirect(bypass);
++  return bypass;
++}
++
+ ukm::SourceId NavigationRequest::GetNextPageUkmSourceId() {
+   // If the navigation is restoring from back-forward cache, the UKM id
+   // will get restored, too.
+--- a/content/public/browser/navigation_handle.h
++++ b/content/public/browser/navigation_handle.h
+@@ -981,6 +981,11 @@ class CONTENT_EXPORT NavigationHandle :
+   // Returns true if the next redirect should bypass redirect checks, and resets
+   // the flag to false.
+   virtual bool ConsumeBypassRedirectChecksForNextRedirect() = 0;
++
++  // Same as above, but keeps the flag.
++  static bool HasBypassRedirectChecksForNextRedirect(
++      FrameTreeNodeId frame_tree_node_id,
++      int64_t navigation_id);
+ };
+ 
+ }  // namespace content
+--- a/components/sync_preferences/common_syncable_prefs_database.cc
++++ b/components/sync_preferences/common_syncable_prefs_database.cc
+@@ -189,6 +189,35 @@ enum {
+       100338,  // (different ID as it's a move from //chrome)
+   // Helium prefs, far from Chromium's ids.
+   kContainersList = 950000,
++  // Shields, with the ids of brave-core.
++  kProfileContentSettingsExceptionsBraveShields = 300008,
++  kProfileContentSettingsExceptionsCosmeticFiltering = 300006,
++  kProfileContentSettingsExceptionsFingerprintingV2 = 300007,
++  kProfileContentSettingsExceptionsHttpUpgradableResources = 300003,
++  kProfileContentSettingsExceptionsHttpsUpgrades = 300002,
++  kProfileContentSettingsExceptionsReferrers = 300004,
++  kProfileContentSettingsExceptionsShieldsAds = 300000,
++  kProfileContentSettingsExceptionsShieldsCookiesV3 = 300005,
++  kProfileContentSettingsExceptionsTrackers = 300001,
++  kProfileDefaultContentSettingValuesBraveShields = 300018,
++  kProfileDefaultContentSettingValuesCosmeticFiltering = 300016,
++  kProfileDefaultContentSettingValuesFingerprintingV2 = 300017,
++  kProfileDefaultContentSettingValuesHttpUpgradableResources = 300013,
++  kProfileDefaultContentSettingValuesHttpsUpgrades = 300012,
++  kProfileDefaultContentSettingValuesReferrers = 300014,
++  kProfileDefaultContentSettingValuesShieldsAds = 300010,
++  kProfileDefaultContentSettingValuesShieldsCookiesV3 = 300015,
++  kProfileDefaultContentSettingValuesTrackers = 300011,
++  kProfileContentSettingsPartitionedExceptionsBraveShields = 300028,
++  kProfileContentSettingsPartitionedExceptionsCosmeticFiltering = 300026,
++  kProfileContentSettingsPartitionedExceptionsFingerprintingV2 = 300027,
++  kProfileContentSettingsPartitionedExceptionsHttpsUpgrades = 300022,
++  kProfileContentSettingsPartitionedExceptionsHttpUpgradableResources =
++      300023,
++  kProfileContentSettingsPartitionedExceptionsReferrers = 300024,
++  kProfileContentSettingsPartitionedExceptionsShieldsAds = 300020,
++  kProfileContentSettingsPartitionedExceptionsShieldsCookiesV3 = 300025,
++  kProfileContentSettingsPartitionedExceptionsTrackers = 300021,
+   // See components/sync_preferences/README.md about adding new entries here.
+   // vvvvv IMPORTANT! vvvvv
+   // Note to the reviewer: IT IS YOUR RESPONSIBILITY to ensure that new syncable
+@@ -594,6 +623,141 @@ constexpr auto kCommonSyncablePrefsAllow
+          {syncable_prefs_ids::kContainersList, syncer::PREFERENCES,
+           PrefSensitivity::kNone, MergeBehavior::kNone,
+           WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.exceptions.braveShields",
++         {syncable_prefs_ids::
++              kProfileContentSettingsExceptionsBraveShields,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.exceptions.cosmeticFilteringV2",
++         {syncable_prefs_ids::
++              kProfileContentSettingsExceptionsCosmeticFiltering,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.exceptions.fingerprintingV2",
++         {syncable_prefs_ids::
++              kProfileContentSettingsExceptionsFingerprintingV2,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.exceptions.httpUpgradableResources",
++         {syncable_prefs_ids::
++              kProfileContentSettingsExceptionsHttpUpgradableResources,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.exceptions.httpsUpgrades",
++         {syncable_prefs_ids::
++              kProfileContentSettingsExceptionsHttpsUpgrades,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.exceptions.referrers",
++         {syncable_prefs_ids::
++              kProfileContentSettingsExceptionsReferrers,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.exceptions.shieldsAds",
++         {syncable_prefs_ids::
++              kProfileContentSettingsExceptionsShieldsAds,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.exceptions.shieldsCookiesV3",
++         {syncable_prefs_ids::
++              kProfileContentSettingsExceptionsShieldsCookiesV3,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.exceptions.trackers",
++         {syncable_prefs_ids::
++              kProfileContentSettingsExceptionsTrackers,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.default_content_setting_values.braveShields",
++         {syncable_prefs_ids::
++              kProfileDefaultContentSettingValuesBraveShields,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.default_content_setting_values.cosmeticFilteringV2",
++         {syncable_prefs_ids::
++              kProfileDefaultContentSettingValuesCosmeticFiltering,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.default_content_setting_values.fingerprintingV2",
++         {syncable_prefs_ids::
++              kProfileDefaultContentSettingValuesFingerprintingV2,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.default_content_setting_values.httpUpgradableResources",
++         {syncable_prefs_ids::
++              kProfileDefaultContentSettingValuesHttpUpgradableResources,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.default_content_setting_values.httpsUpgrades",
++         {syncable_prefs_ids::
++              kProfileDefaultContentSettingValuesHttpsUpgrades,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.default_content_setting_values.referrers",
++         {syncable_prefs_ids::
++              kProfileDefaultContentSettingValuesReferrers,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.default_content_setting_values.shieldsAds",
++         {syncable_prefs_ids::
++              kProfileDefaultContentSettingValuesShieldsAds,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.default_content_setting_values.shieldsCookiesV3",
++         {syncable_prefs_ids::
++              kProfileDefaultContentSettingValuesShieldsCookiesV3,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.default_content_setting_values.trackers",
++         {syncable_prefs_ids::
++              kProfileDefaultContentSettingValuesTrackers,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.partitioned_exceptions.braveShields",
++         {syncable_prefs_ids::
++              kProfileContentSettingsPartitionedExceptionsBraveShields,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.partitioned_exceptions.cosmeticFilteringV2",
++         {syncable_prefs_ids::
++              kProfileContentSettingsPartitionedExceptionsCosmeticFiltering,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.partitioned_exceptions.fingerprintingV2",
++         {syncable_prefs_ids::
++              kProfileContentSettingsPartitionedExceptionsFingerprintingV2,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.partitioned_exceptions.httpsUpgrades",
++         {syncable_prefs_ids::
++              kProfileContentSettingsPartitionedExceptionsHttpsUpgrades,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.partitioned_exceptions.httpUpgradableResources",
++         {syncable_prefs_ids::
++              kProfileContentSettingsPartitionedExceptionsHttpUpgradableResources,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.partitioned_exceptions.referrers",
++         {syncable_prefs_ids::
++              kProfileContentSettingsPartitionedExceptionsReferrers,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.partitioned_exceptions.shieldsAds",
++         {syncable_prefs_ids::
++              kProfileContentSettingsPartitionedExceptionsShieldsAds,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.partitioned_exceptions.shieldsCookiesV3",
++         {syncable_prefs_ids::
++              kProfileContentSettingsPartitionedExceptionsShieldsCookiesV3,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
++        {"profile.content_settings.partitioned_exceptions.trackers",
++         {syncable_prefs_ids::
++              kProfileContentSettingsPartitionedExceptionsTrackers,
++          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kMergeableDict,
++          WriteBehavior::kWriteToBoth}},
+     });
+ 
+ }  // namespace

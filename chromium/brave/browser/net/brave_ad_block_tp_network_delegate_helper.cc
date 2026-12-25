@@ -423,7 +423,7 @@ void OnBeforeURLRequestAdBlockTP(const ResponseCallback& next_callback,
   bool should_check_uncloaked =
       base::FeatureList::IsEnabled(
           brave_shields::features::kBraveAdblockCnameUncloaking) &&
-      ctx->browser_context() && !ctx->browser_context()->IsTor() &&
+      ctx->browser_context() &&
       ProxySettingsAllowUncloaking(ctx->browser_context());
 
   // When default 1p blocking is disabled, first-party requests should not be
