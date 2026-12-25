@@ -26,7 +26,7 @@ void AddDATBufferToFilterSet(
     DATFileDataBuffer buffer,
     const perfetto::Flow& flow,
     rust::Box<adblock::FilterSet>* filter_set) {
-  TRACE_EVENT("brave.adblock",
+  TRACE_EVENT("loading",
               "AddDATBufferToFilterSet_SubscriptionFiltersProvider", flow);
   auto result = (*filter_set)->add_filter_list(buffer);
   if (result.result_kind == adblock::ResultKind::Success) {
@@ -55,7 +55,7 @@ void AdBlockSubscriptionFiltersProvider::LoadFilterSet(
     base::OnceCallback<
         void(base::OnceCallback<void(rust::Box<adblock::FilterSet>*)>)> cb) {
   const auto flow = perfetto::Flow::FromPointer(this);
-  TRACE_EVENT("brave.adblock",
+  TRACE_EVENT("loading",
               "AdBlockSubscriptionFiltersProvider::LoadFilterSet", flow);
   base::ThreadPool::PostTaskAndReplyWithResult(
       FROM_HERE, {base::MayBlock()},
@@ -73,7 +73,7 @@ void AdBlockSubscriptionFiltersProvider::OnDATFileDataReady(
         void(base::OnceCallback<void(rust::Box<adblock::FilterSet>*)>)> cb,
     const perfetto::Flow& flow,
     const DATFileDataBuffer& dat_buf) {
-  TRACE_EVENT("brave.adblock",
+  TRACE_EVENT("loading",
               "AdBlockSubscriptionFiltersProvider::OnDATFileDataReady", flow);
   std::move(cb).Run(base::BindOnce(
       &AddDATBufferToFilterSet,

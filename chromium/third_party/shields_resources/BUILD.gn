@@ -7,6 +7,10 @@ import("//tools/grit/grit_rule.gni")
 grit("shields_resources") {
   source = "shields_resources.grd"
   use_brotli = true
+  deps = [
+    "//brave/components/brave_shields/resources:bundle_js",
+    "//brave/components/cosmetic_filters/resources/data:bundles",
+  ]
   output_dir = "$root_gen_dir/third_party/shields_resources"
   outputs = [
     "grit/shields_resources.h",

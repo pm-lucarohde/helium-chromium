@@ -47,6 +47,32 @@ components/brave_component_updater/browser/local_data_files_observer.h
 components/p3a/utils.h
 components/p3a_utils/bucket.h
 
+components/content_settings/sources.gni
+components/brave_shields/resources/BUILD.gn
+components/brave_shields/resources/domain_block_interstitial.css
+components/brave_shields/resources/domain_block_interstitial.html
+components/brave_shields/resources/domain_block_interstitial.js
+chromium_src/components/content_settings/core/browser/content_settings_default_provider.cc
+chromium_src/components/content_settings/core/browser/content_settings_pref.cc
+chromium_src/components/content_settings/core/browser/content_settings_registry.cc
+chromium_src/components/content_settings/core/browser/content_settings_registry.h
+chromium_src/components/content_settings/core/browser/content_settings_utils.cc
+chromium_src/components/content_settings/core/browser/host_content_settings_map.cc
+chromium_src/components/content_settings/core/browser/permission_settings_registry.h
+chromium_src/components/content_settings/core/browser/website_settings_registry.h
+chromium_src/components/content_settings/core/common/content_settings.cc
+chromium_src/components/content_settings/core/common/content_settings.h
+chromium_src/components/content_settings/core/common/content_settings.mojom
+chromium_src/components/content_settings/core/common/content_settings_mojom_traits.cc
+chromium_src/components/content_settings/core/common/content_settings_mojom_traits.h
+chromium_src/components/content_settings/core/common/content_settings_types.mojom
+chromium_src/components/content_settings/core/common/content_settings_uma_constants.h
+
+chromium_src/net/base/features.cc
+chromium_src/net/base/features.h
+chromium_src/net/base/url_util.cc
+chromium_src/net/base/url_util.h
+
 # Navigation and storage protections
 components/debounce
 browser/debounce

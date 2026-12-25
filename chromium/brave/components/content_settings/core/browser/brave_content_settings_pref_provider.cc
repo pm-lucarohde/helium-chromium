@@ -26,7 +26,6 @@
 #include "brave/components/constants/pref_names.h"
 #include "brave/components/content_settings/core/browser/brave_content_settings_utils.h"
 #include "brave/components/content_settings/core/common/content_settings_util.h"
-#include "brave/components/google_sign_in_permission/google_sign_in_permission_util.h"
 #include "build/build_config.h"
 #include "components/content_settings/core/browser/content_settings_info.h"
 #include "components/content_settings/core/browser/content_settings_pref.h"
@@ -919,18 +918,6 @@ BravePrefProvider::CookieType BravePrefProvider::GetCookieType(
     return CookieType::kCustomShieldsCookie;
   }
 
-  const bool google_sign_in_flag_enabled =
-      google_sign_in_permission::IsGoogleSignInFeatureEnabled();
-  if (!google_sign_in_flag_enabled &&
-      prefs_->FindPreference(kGoogleLoginControlType) &&
-      prefs_->GetBoolean(kGoogleLoginControlType)) {
-    if ((primary_pattern == google_sign_in_permission::GetGoogleAuthPattern() ||
-         primary_pattern ==
-             google_sign_in_permission::GetFirebaseAuthPattern()) &&
-        secondary_pattern == ContentSettingsPattern::Wildcard()) {
-      return CookieType::kGoogleSignInCookie;
-    }
-  }
   return CookieType::kRegularCookie;
 }
 
@@ -940,83 +927,6 @@ void BravePrefProvider::UpdateCookieRules(ContentSettingsType content_type,
   auto old_rules = std::move(brave_cookie_rules_[incognito]);
   auto old_shields_down_rules = std::move(brave_shield_down_rules_[incognito]);
   brave_cookie_rules_[incognito].clear();
-
-  const bool google_sign_in_flag_enabled =
-      google_sign_in_permission::IsGoogleSignInFeatureEnabled();
-
-  // If Google Sign-In permission feature flag is disabled,
-  // we add 3p cookie exception globally for Google/Firebase auth domains.
-  // TODO(ssahib): Remove this once we no longer need to support the flag.
-  if (!google_sign_in_flag_enabled &&
-      prefs_->FindPreference(kGoogleLoginControlType) &&
-      prefs_->GetBoolean(kGoogleLoginControlType)) {
-    // kGoogleLoginControlType preference adds an exception for
-    // accounts.google.com to access cookies in 3p context to allow login using
-    // google oauth. The exception is added before all overrides to allow google
-    // oauth to work when the user sets custom overrides for a site.
-    // For example: Google OAuth will be allowed if the user allows all cookies
-    // and sets 3p cookie blocking for a site.
-    //
-    // We also create the same exception for firebase apps, since they
-    // are tightly bound to google, and require google auth to work.
-    // See: #5075, #9852, #10367
-    //
-    // PS: kGoogleLoginControlType preference might not be registered for tests.
-    RuleMetaData metadata;
-    metadata.SetExpirationAndLifetime(base::Time(), base::TimeDelta());
-    metadata.set_session_model(content_settings::mojom::SessionModel::DURABLE);
-    const auto google_auth_rule = std::make_unique<Rule>(
-        google_sign_in_permission::GetGoogleAuthPattern(),
-        ContentSettingsPattern::Wildcard(),
-        ContentSettingToValue(CONTENT_SETTING_ALLOW), metadata.Clone());
-    rules.emplace_back(CloneRule(*google_auth_rule));
-    brave_cookie_rules_[incognito].emplace_back(CloneRule(*google_auth_rule));
-
-    const auto firebase_rule = std::make_unique<Rule>(
-        google_sign_in_permission::GetFirebaseAuthPattern(),
-        ContentSettingsPattern::Wildcard(),
-        ContentSettingToValue(CONTENT_SETTING_ALLOW), std::move(metadata));
-    rules.emplace_back(CloneRule(*firebase_rule));
-    brave_cookie_rules_[incognito].emplace_back(CloneRule(*firebase_rule));
-  } else if (google_sign_in_flag_enabled) {
-    // Google Sign-In feature:
-    // Add per-site cookie exception for Google/Firebase auth domains.
-    // Get all sites that have BRAVE_GOOGLE_SIGN_IN turned on, and add exception
-    // for them
-    auto google_sign_in_content_setting_it = PrefProvider::GetRuleIterator(
-        ContentSettingsType::BRAVE_GOOGLE_SIGN_IN, incognito);
-    while (google_sign_in_content_setting_it &&
-           google_sign_in_content_setting_it->HasNext()) {
-      const auto google_sign_in_rule =
-          google_sign_in_content_setting_it->Next();
-
-      RuleMetaData metadata;
-      metadata.SetExpirationAndLifetime(
-          google_sign_in_rule->metadata.expiration(), base::TimeDelta());
-      metadata.set_session_model(google_sign_in_rule->metadata.session_model());
-      // The embedding pattern for the cookie rule will be the primary pattern
-      // for the BRAVE_GOOGLE_SIGN_IN permission.
-      // We want to get all subdomains for the cookie rule...
-      auto embedding_pattern = ContentSettingsPattern::ToDomainWildcardPattern(
-          google_sign_in_rule->primary_pattern);
-      // ... but if that doesn't work, fallback to stored pattern.
-      if (!embedding_pattern.IsValid()) {
-        embedding_pattern = google_sign_in_rule->primary_pattern;
-      }
-      const auto google_auth_rule = std::make_unique<Rule>(
-          google_sign_in_permission::GetGoogleAuthPattern(), embedding_pattern,
-          google_sign_in_rule->value.Clone(), metadata.Clone());
-      rules.emplace_back(CloneRule(*google_auth_rule));
-      brave_cookie_rules_[incognito].emplace_back(CloneRule(*google_auth_rule));
-
-      const auto firebase_rule = std::make_unique<Rule>(
-          google_sign_in_permission::GetFirebaseAuthPattern(),
-          embedding_pattern, google_sign_in_rule->value.Clone(),
-          std::move(metadata));
-      rules.emplace_back(CloneRule(*firebase_rule));
-      brave_cookie_rules_[incognito].emplace_back(CloneRule(*firebase_rule));
-    }
-  }
 
   // Non-pref based exceptions should go in the cookie_settings_base.cc
   // chromium_src override.

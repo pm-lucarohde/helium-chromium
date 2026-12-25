@@ -34,16 +34,16 @@ void GetDATFileData(const base::FilePath& file_path,
 namespace brave_component_updater {
 
 DATFileDataBuffer ReadDATFileData(const base::FilePath& dat_file_path) {
-  TRACE_EVENT_BEGIN("brave.adblock", "ReadDATFileData", "path",
+  TRACE_EVENT_BEGIN("loading", "ReadDATFileData", "path",
                     dat_file_path.MaybeAsASCII());
   DATFileDataBuffer buffer;
   GetDATFileData(dat_file_path, &buffer);
-  TRACE_EVENT_END("brave.adblock", "size", buffer.size());
+  TRACE_EVENT_END("loading", "size", buffer.size());
   return buffer;
 }
 
 std::string GetDATFileAsString(const base::FilePath& file_path) {
-  TRACE_EVENT_BEGIN("brave.adblock", "GetDATFileAsString", "path",
+  TRACE_EVENT_BEGIN("loading", "GetDATFileAsString", "path",
                     file_path.MaybeAsASCII());
   std::string contents;
   bool success = base::ReadFileToString(file_path, &contents);
@@ -51,7 +51,7 @@ std::string GetDATFileAsString(const base::FilePath& file_path) {
     LOG(ERROR) << "GetDATFileAsString: cannot "
                << "read dat file " << file_path;
   }
-  TRACE_EVENT_END("brave.adblock", "size", contents.size());
+  TRACE_EVENT_END("loading", "size", contents.size());
   return contents;
 }
 

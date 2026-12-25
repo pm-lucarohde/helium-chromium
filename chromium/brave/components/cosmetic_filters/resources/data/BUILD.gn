@@ -1,40 +1,31 @@
-# Copyright (c) 2020 The Brave Authors. All rights reserved.
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this file,
-# You can obtain one at https://mozilla.org/MPL/2.0/.
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
 
-import("//brave/components/common/typescript.gni")
-import("//tools/grit/grit_rule.gni")
-import("//tools/grit/repack.gni")
+import("//third_party/node/node.gni")
 
-transpile_web_ui("cosmetic_filters_resources") {
-  output_module = false
-  if (!is_ios) {
-    entry_points = [
-      [
-        "cosmetic_filters",
-        rebase_path("content_cosmetic.ts"),
-      ],
-      [
-        "element_picker",
-        rebase_path("element_picker_chromium.ts"),
-      ],
-    ]
-  } else {
-    # iOS builds the element picker as a JavaScriptFeature script instead, see
-    # //brave/ios/browser/brave_shields/element_picker.
-    entry_points = [ [
-          "content_cosmetic_ios",
-          rebase_path("content_cosmetic_ios.js"),
-        ] ]
-  }
-
-  resource_name = "cosmetic_filters"
-  imports_from = [ "//brave/components/cosmetic_filters/resources/data/" ]
-}
-
-pack_web_resources("generated_resources") {
-  resource_name = "cosmetic_filters"
-  output_dir = "$root_gen_dir/brave/components/cosmetic_filters/resources"
-  deps = [ ":cosmetic_filters_resources" ]
+# Packed by //third_party/shields_resources. Brave uses webpack for this.
+node("bundles") {
+  script = "//brave/build/scripts/bundle_scripts.py"
+  inputs = [
+    "//brave/build/scripts/bundle_scripts.mjs",
+    "content_cosmetic.ts",
+    "element_picker.ts",
+    "element_picker_api.ts",
+    "element_picker_api_chromium.ts",
+    "element_picker_chromium.ts",
+    "element_picker_template.ts",
+    "procedural_filters.ts",
+  ]
+  outputs = [
+    "$target_gen_dir/cosmetic_filters.bundle.js",
+    "$target_gen_dir/element_picker.bundle.js",
+  ]
+  args = [
+    rebase_path(target_gen_dir, root_build_dir),
+    "$is_official_build",
+    "cosmetic_filters=" + rebase_path("content_cosmetic.ts", root_build_dir),
+    "element_picker=" +
+        rebase_path("element_picker_chromium.ts", root_build_dir),
+  ]
 }

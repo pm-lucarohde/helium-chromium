@@ -266,7 +266,7 @@ void AdBlockEngine::UpdateAdBlockClient(
     const adblock::BraveCoreResourceStorage& storage) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  TRACE_EVENT("brave.adblock", "UpdateAdBlockClient");
+  TRACE_EVENT("loading", "UpdateAdBlockClient");
   ad_block_client_ = std::move(ad_block_client);
   if (regex_discard_policy_) {
     ad_block_client_->set_regex_discard_policy(*regex_discard_policy_);
@@ -280,12 +280,12 @@ bool AdBlockEngine::OnFilterSetLoaded(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   base::ElapsedTimer timer;
-  TRACE_EVENT_BEGIN("brave.adblock", "MakeEngineWithRules", "is_default_engine",
+  TRACE_EVENT_BEGIN("loading", "MakeEngineWithRules", "is_default_engine",
                     is_default_engine_);
 
   auto result = adblock::engine_from_filter_set(std::move(filter_set));
 
-  TRACE_EVENT_END("brave.adblock");
+  TRACE_EVENT_END("loading");
   if (is_default_engine_) {
     base::UmaHistogramTimes("Brave.Adblock.MakeEngineWithRules.Default",
                             timer.Elapsed());
@@ -309,12 +309,12 @@ bool AdBlockEngine::OnListSourceLoaded(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   base::ElapsedTimer timer;
-  TRACE_EVENT_BEGIN("brave.adblock", "MakeEngineWithRules", "size",
+  TRACE_EVENT_BEGIN("loading", "MakeEngineWithRules", "size",
                     filters.size(), "is_default_engine", is_default_engine_);
 
   auto result = adblock::engine_with_rules(filters);
 
-  TRACE_EVENT_END("brave.adblock");
+  TRACE_EVENT_END("loading");
   if (is_default_engine_) {
     base::UmaHistogramTimes("Brave.Adblock.MakeEngineWithRules.Default",
                             timer.Elapsed());
@@ -343,13 +343,13 @@ bool AdBlockEngine::OnDATLoaded(
   }
 
   base::ElapsedTimer timer;
-  TRACE_EVENT_BEGIN("brave.adblock", "EngineDeserialize", "size",
+  TRACE_EVENT_BEGIN("loading", "EngineDeserialize", "size",
                     dat_buf.size(), "is_default_engine", is_default_engine_);
 
   auto client = adblock::new_engine();
   const auto result = client->deserialize(dat_buf);
 
-  TRACE_EVENT_END("brave.adblock");
+  TRACE_EVENT_END("loading");
   if (is_default_engine_) {
     base::UmaHistogramTimes("Brave.Adblock.EngineDeserialize.Default",
                             timer.Elapsed());

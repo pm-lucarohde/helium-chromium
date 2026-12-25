@@ -56,6 +56,12 @@ def _wanted(brave_core, rev, include, exclude):
     return files
 
 
+def _adapt(contents):
+    """Uses an existing tracing category, Brave's own needs a patch to a core Chromium header"""
+    return {path: data and data.replace(b'"brave.adblock"', b'"loading"')
+            for path, data in contents.items()}
+
+
 def main():
     """Adds, updates or diffs the vendored files"""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -87,7 +93,7 @@ def main():
 
     local = {path for path in before | after if (root / path).is_file()}
     if args.diff:
-        common._print_diff(root, common._blobs(args.brave_core, old, local & before), set())
+        common._print_diff(root, _adapt(common._blobs(args.brave_core, old, local & before)), set())
         for path in sorted(before - local):
             print(f'Deleted locally: {path}', file=sys.stderr)
         return
@@ -97,8 +103,8 @@ def main():
                        .read_text(encoding='utf-8').splitlines())) \
         if (args.tree / _LIST.with_name('shields_vendored.list')).exists() else set()
     added = {path for path in after - local if path not in known or path in args.restore}
-    contents = common._blobs(args.brave_core, new, after)
-    base = common._blobs(args.brave_core, old, local & before)
+    contents = _adapt(common._blobs(args.brave_core, new, after))
+    base = _adapt(common._blobs(args.brave_core, old, local & before))
     for path in sorted(added):
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_bytes(contents[path])

@@ -506,3 +506,6 @@ helium/windows/updater/update-notifications.patch
 helium/shields/build/chromium-src-overrides.patch
 helium/shields/build/rust-crates.patch
 helium/shields/core/resources.patch
+helium/shields/core/content-settings.patch
+helium/shields/core/strings.patch
+helium/shields/core/list-subscriptions.patch

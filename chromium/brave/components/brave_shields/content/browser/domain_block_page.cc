@@ -12,11 +12,11 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/values.h"
 #include "brave/components/brave_shields/content/browser/domain_block_controller_client.h"
-#include "components/grit/brave_components_resources.h"
-#include "components/grit/brave_components_strings.h"
 #include "components/security_interstitials/content/security_interstitial_controller_client.h"
+#include "components/strings/grit/components_strings.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/web_contents.h"
+#include "third_party/shields_resources/grit/shields_resources.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "url/origin.h"
 

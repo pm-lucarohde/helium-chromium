@@ -1,0 +1,51 @@
+--- a/components/download/internal/background_service/proto/entry.proto
++++ b/components/download/internal/background_service/proto/entry.proto
+@@ -28,6 +28,7 @@ enum DownloadClient {
+ 
+   // New clients should be added above here.
+   BOUNDARY = 11;
++  CUSTOM_LIST_SUBSCRIPTIONS = 256;
+ }
+ 
+ // Custom key value pair provided by the client and will be sent back to client
+--- a/components/download/internal/background_service/proto_conversions.cc
++++ b/components/download/internal/background_service/proto_conversions.cc
+@@ -56,6 +56,8 @@ Entry::State ProtoConversions::RequestSt
+ protodb::DownloadClient ProtoConversions::DownloadClientToProto(
+     DownloadClient client) {
+   switch (client) {
++    case DownloadClient::CUSTOM_LIST_SUBSCRIPTIONS:
++      return protodb::DownloadClient::CUSTOM_LIST_SUBSCRIPTIONS;
+     case DownloadClient::INVALID:
+       return protodb::DownloadClient::INVALID;
+     case DownloadClient::TEST:
+@@ -88,6 +90,8 @@ protodb::DownloadClient ProtoConversions
+ DownloadClient ProtoConversions::DownloadClientFromProto(
+     protodb::DownloadClient client) {
+   switch (client) {
++    case protodb::DownloadClient::CUSTOM_LIST_SUBSCRIPTIONS:
++      return DownloadClient::CUSTOM_LIST_SUBSCRIPTIONS;
+     case protodb::DownloadClient::INVALID:
+       return DownloadClient::INVALID;
+     case protodb::DownloadClient::TEST:
+--- a/components/download/public/background_service/clients.cc
++++ b/components/download/public/background_service/clients.cc
+@@ -9,6 +9,8 @@ namespace download {
+ // Must sync variants "DownloadClient" in histograms.xml
+ std::string BackgroundDownloadClientToString(DownloadClient client) {
+   switch (client) {
++    case DownloadClient::CUSTOM_LIST_SUBSCRIPTIONS:
++      return "CustomListSubscriptions";
+     case DownloadClient::TEST:
+     case DownloadClient::TEST_2:
+     case DownloadClient::TEST_3:
+--- a/components/download/public/background_service/clients.h
++++ b/components/download/public/background_service/clients.h
+@@ -50,6 +50,7 @@ enum class DownloadClient {
+ 
+   // New clients should be added above here.
+   BOUNDARY = 8,
++  CUSTOM_LIST_SUBSCRIPTIONS = 255,
+ };
+ 
+ // Get a string that represents a particular client. Used in histograms and

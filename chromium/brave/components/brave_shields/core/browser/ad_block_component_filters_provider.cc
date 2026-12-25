@@ -34,7 +34,7 @@ void AddDATBufferToFilterSet(uint8_t permission_mask,
                              DATFileDataBuffer buffer,
                              const perfetto::Flow& flow,
                              rust::Box<adblock::FilterSet>* filter_set) {
-  TRACE_EVENT("brave.adblock",
+  TRACE_EVENT("loading",
               "AddDATBufferToFilterSet_AdBlockComponentFiltersProvider", flow);
   (*filter_set)->add_filter_list_with_permissions(buffer, permission_mask);
 }
@@ -46,7 +46,7 @@ void OnReadDATFileData(
     uint8_t permission_mask,
     const perfetto::Flow& flow,
     DATFileDataBuffer buffer) {
-  TRACE_EVENT("brave.adblock",
+  TRACE_EVENT("loading",
               "OnReadDATFileData_AdBlockComponentFiltersProvider", flow);
   std::move(cb).Run(
       base::BindOnce(&AddDATBufferToFilterSet, permission_mask, buffer, flow));
@@ -67,7 +67,7 @@ AdBlockComponentFiltersProvider::AdBlockComponentFiltersProvider(
       component_updater_service_(cus) {
   // Can be nullptr in unit tests
   if (cus) {
-    TRACE_EVENT("brave.adblock", "AdBlockComponentFiltersProvider::Register",
+    TRACE_EVENT("loading", "AdBlockComponentFiltersProvider::Register",
                 perfetto::Flow::FromPointer(this), "component_id",
                 component_id_);
     RegisterAdBlockFiltersComponent(
@@ -105,7 +105,7 @@ void AdBlockComponentFiltersProvider::UnregisterComponent() {
 void AdBlockComponentFiltersProvider::OnComponentReady(
     const base::FilePath& path) {
   TRACE_EVENT(
-      "brave.adblock", "AdBlockComponentFiltersProvider::OnComponentReady",
+      "loading", "AdBlockComponentFiltersProvider::OnComponentReady",
       perfetto::TerminatingFlow::FromPointer(this), "path", path.value());
   base::FilePath old_path = component_path_;
   component_path_ = path;
@@ -138,7 +138,7 @@ void AdBlockComponentFiltersProvider::LoadFilterSet(
   base::FilePath list_file_path = GetFilterSetPath();
 
   const auto flow = perfetto::Flow::ProcessScoped(base::RandUint64());
-  TRACE_EVENT("brave.adblock", "AdBlockComponentFiltersProvider::LoadFilterSet",
+  TRACE_EVENT("loading", "AdBlockComponentFiltersProvider::LoadFilterSet",
               flow);
 
   if (list_file_path.empty()) {

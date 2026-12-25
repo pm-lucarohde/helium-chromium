@@ -28,7 +28,7 @@ void AddDATBufferToFilterSet(uint8_t permission_mask,
                              DATFileDataBuffer buffer,
                              uint64_t flow_id,
                              rust::Box<adblock::FilterSet>* filter_set) {
-  TRACE_EVENT("brave.adblock", "AddDATBufferToFilterSet_CustomFiltersProvider",
+  TRACE_EVENT("loading", "AddDATBufferToFilterSet_CustomFiltersProvider",
               perfetto::TerminatingFlow::ProcessScoped(flow_id));
   (*filter_set)->add_filter_list_with_permissions(buffer, permission_mask);
 }
@@ -121,7 +121,7 @@ void AdBlockCustomFiltersProvider::LoadFilterSet(
     base::OnceCallback<
         void(base::OnceCallback<void(rust::Box<adblock::FilterSet>*)>)> cb) {
   const uint64_t flow_id = base::RandUint64();
-  TRACE_EVENT("brave.adblock", "AdBlockCustomFiltersProvider::LoadFilterSet",
+  TRACE_EVENT("loading", "AdBlockCustomFiltersProvider::LoadFilterSet",
               perfetto::TerminatingFlow::ProcessScoped(flow_id));
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   std::string custom_filters = "! Title: User-defined custom filters\n";

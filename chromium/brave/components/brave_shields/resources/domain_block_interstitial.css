@@ -12,11 +12,6 @@
   );
 }
 
-.domainblock #domain {
-  background-color: white;
-  color: #fb542b;
-}
-
 .domainblock #dont-warn-again {
   padding-top: 1em;
 }
@@ -28,12 +23,6 @@
 .domainblock label {
   font-size: 110%;
 }
-.domainblock button#primary-button {
-  background-color: #fb524b;
-  border-color: #fb524b;
-  color: white;
-}
-
 .domainblock button {
   border-radius: 28px;
 }

@@ -19,7 +19,7 @@ namespace brave_shields {
 
 AdBlockFilterListCatalogProvider::AdBlockFilterListCatalogProvider(
     component_updater::ComponentUpdateService* cus) {
-  TRACE_EVENT("brave.adblock", "RegisterAdBlockFilterListCatalogComponent",
+  TRACE_EVENT("loading", "RegisterAdBlockFilterListCatalogComponent",
               perfetto::Flow::FromPointer(this));
   // Can be nullptr in unit tests
   if (cus) {
@@ -44,7 +44,7 @@ void AdBlockFilterListCatalogProvider::RemoveObserver(
 
 void AdBlockFilterListCatalogProvider::OnFilterListCatalogLoaded(
     const std::string& catalog_json) {
-  TRACE_EVENT("brave.adblock",
+  TRACE_EVENT("loading",
               "AdBlockFilterListCatalogProvider::OnFilterListCatalogLoaded",
               perfetto::TerminatingFlow::FromPointer(this), "catalog_json_size",
               catalog_json.size());
@@ -55,7 +55,7 @@ void AdBlockFilterListCatalogProvider::OnFilterListCatalogLoaded(
 
 void AdBlockFilterListCatalogProvider::OnComponentReady(
     const base::FilePath& path) {
-  TRACE_EVENT("brave.adblock",
+  TRACE_EVENT("loading",
               "AdBlockFilterListCatalogProvider::OnComponentReady",
               perfetto::Flow::FromPointer(this), "path", path.value());
   component_path_ = path;

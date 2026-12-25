@@ -1,0 +1,20 @@
+--- a/components/components_strings.grd
++++ b/components/components_strings.grd
+@@ -326,6 +326,7 @@
+       <part file="search_engine_choice_strings.grdp" />
+       <part file="security_interstitials_strings.grdp" />
+       <part file="send_tab_to_self_strings.grdp" />
++      <part file="shields_strings.grdp" />
+       <part file="site_settings_strings.grdp" />
+       <part file="smart_tab_sharing.grdp" />
+       <part file="ssl_errors_strings.grdp" />
+--- a/components/components_strings.grd.gritdeps
++++ b/components/components_strings.grd.gritdeps
+@@ -52,6 +52,7 @@ components/saved_tab_groups_strings.grdp
+ components/search_engine_choice_strings.grdp
+ components/security_interstitials_strings.grdp
+ components/send_tab_to_self_strings.grdp
++components/shields_strings.grdp
+ components/site_settings_strings.grdp
+ components/smart_tab_sharing.grdp
+ components/ssl_errors_strings.grdp

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<grit-part>
+  <message name="IDS_DOMAIN_BLOCK_TITLE" desc="Title of the page that is shown instead of a site that Shields blocks.">
+    Site blocked
+  </message>
+  <message name="IDS_DOMAIN_BLOCK_HEADING" desc="Heading of the page that is shown instead of a site that Shields blocks.">
+    This site may try to track you across other sites
+  </message>
+  <message name="IDS_DOMAIN_BLOCK_PRIMARY_PARAGRAPH" desc="Main paragraph of the page that is shown instead of a site that Shields blocks. The address of the site follows.">
+    Helium has prevented the following site from loading:
+  </message>
+  <message name="IDS_DOMAIN_BLOCK_EXPLANATION" desc="Second paragraph of the page that is shown instead of a site that Shields blocks.">
+    You chose to block trackers and ads aggressively, so Helium blocks this site before connecting to it.
+  </message>
+  <message name="IDS_DOMAIN_BLOCK_DONT_WARN_AGAIN_BUTTON" desc="Checkbox on the page that is shown instead of a site that Shields blocks.">
+    Don't warn me about this site again
+  </message>
+  <message name="IDS_DOMAIN_BLOCK_PROCEED_ANYWAY_BUTTON" desc="Button that opens the site that Shields blocks.">
+    Proceed
+  </message>
+  <message name="IDS_DOMAIN_BLOCK_GO_BACK_BUTTON" desc="Button that leaves the page that is shown instead of a site that Shields blocks.">
+    Go back
+  </message>
+</grit-part>

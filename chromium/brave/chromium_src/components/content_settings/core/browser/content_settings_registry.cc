@@ -1,0 +1,209 @@
+/* Copyright (c) 2019 The Brave Authors. All rights reserved.
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this file,
+ * You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+#define BRAVE_INIT BraveInit();
+#include <components/content_settings/core/browser/content_settings_registry.cc>
+#undef BRAVE_INIT
+
+#include "base/containers/fixed_flat_map.h"
+#include "brave/components/brave_shields/core/common/brave_shield_constants.h"
+#include "brave/components/brave_shields/core/common/brave_shields_settings_values.h"
+#include "components/content_settings/core/common/content_settings.h"
+#include "components/content_settings/core/common/content_settings.mojom.h"
+#include "net/base/features.h"
+
+namespace content_settings {
+
+namespace {
+using enum ContentSettingsType;
+constexpr auto kSettingsNames =
+    base::MakeFixedFlatMap<ContentSettingsType, const char*>({
+        {BRAVE_WEBCOMPAT_NONE, "brave-webcompat-none"},
+        {BRAVE_WEBCOMPAT_AUDIO, "brave-webcompat-audio"},
+        {BRAVE_WEBCOMPAT_CANVAS, "brave-webcompat-canvas"},
+        {BRAVE_WEBCOMPAT_DEVICE_MEMORY, "brave-webcompat-device-memory"},
+        {BRAVE_WEBCOMPAT_EVENT_SOURCE_POOL,
+         "brave-webcompat-event-source-pool"},
+        {BRAVE_WEBCOMPAT_FONT, "brave-webcompat-font"},
+        {BRAVE_WEBCOMPAT_HARDWARE_CONCURRENCY,
+         "brave-webcompat-hardware-concurrency"},
+        {BRAVE_WEBCOMPAT_KEYBOARD, "brave-webcompat-keyboard"},
+        {BRAVE_WEBCOMPAT_LANGUAGE, "brave-webcompat-language"},
+        {BRAVE_WEBCOMPAT_MEDIA_DEVICES, "brave-webcompat-media-devices"},
+        {BRAVE_WEBCOMPAT_PLUGINS, "brave-webcompat-plugins"},
+        {BRAVE_WEBCOMPAT_SCREEN, "brave-webcompat-screen"},
+        {BRAVE_WEBCOMPAT_SPEECH_SYNTHESIS, "brave-webcompat-speech-synthesis"},
+        {BRAVE_WEBCOMPAT_USB_DEVICE_SERIAL_NUMBER,
+         "brave-webcompat-usb-device-serial-number"},
+        {BRAVE_WEBCOMPAT_USER_AGENT, "brave-webcompat-user-agent"},
+        {BRAVE_WEBCOMPAT_WEBGL, "brave-webcompat-webgl"},
+        {BRAVE_WEBCOMPAT_WEBGL2, "brave-webcompat-webgl2"},
+        {BRAVE_WEBCOMPAT_WEBGPU, "brave-webcompat-webgpu"},
+        {BRAVE_WEBCOMPAT_WEB_SOCKETS_POOL, "brave-webcompat-web-sockets-pool"},
+    });
+}  // namespace
+
+// Helium only registers the types of Shields and keeps its own defaults for
+// everything else.
+void ContentSettingsRegistry::BraveInit() {
+  Register(ContentSettingsType::BRAVE_ADS, brave_shields::kAds,
+           CONTENT_SETTING_BLOCK, WebsiteSettingsInfo::SYNCABLE,
+           /*allowlisted_schemes=*/{},
+           /*valid_settings=*/{CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK},
+           WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+           WebsiteSettingsRegistry::DESKTOP |
+               WebsiteSettingsRegistry::PLATFORM_ANDROID |
+               WebsiteSettingsRegistry::PLATFORM_IOS,
+           ContentSettingsInfo::INHERIT_IN_INCOGNITO,
+           PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+
+  Register(ContentSettingsType::BRAVE_TRACKERS, brave_shields::kTrackers,
+           CONTENT_SETTING_BLOCK, WebsiteSettingsInfo::SYNCABLE,
+           /*allowlisted_schemes=*/{},
+           /*valid_settings=*/{CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK},
+           WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+           WebsiteSettingsRegistry::DESKTOP |
+               WebsiteSettingsRegistry::PLATFORM_ANDROID |
+               WebsiteSettingsRegistry::PLATFORM_IOS,
+           ContentSettingsInfo::INHERIT_IN_INCOGNITO,
+           PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+
+  Register(ContentSettingsType::BRAVE_HTTPS_UPGRADE,
+           brave_shields::kHTTPSUpgrades, CONTENT_SETTING_ASK,
+           WebsiteSettingsInfo::SYNCABLE, /*allowlisted_schemes=*/{},
+           /*valid_settings=*/
+           {CONTENT_SETTING_ALLOW, CONTENT_SETTING_ASK, CONTENT_SETTING_BLOCK},
+           WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+           WebsiteSettingsRegistry::DESKTOP |
+               WebsiteSettingsRegistry::PLATFORM_ANDROID,
+           ContentSettingsInfo::INHERIT_IF_LESS_PERMISSIVE,
+           PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+
+  Register(ContentSettingsType::BRAVE_HTTP_UPGRADABLE_RESOURCES,
+           brave_shields::kHTTPUpgradableResources, CONTENT_SETTING_BLOCK,
+           WebsiteSettingsInfo::SYNCABLE, /*allowlisted_schemes=*/{},
+           /*valid_settings=*/{CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK},
+           WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+           WebsiteSettingsRegistry::DESKTOP |
+               WebsiteSettingsRegistry::PLATFORM_ANDROID,
+           ContentSettingsInfo::INHERIT_IN_INCOGNITO,
+           PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+
+  Register(ContentSettingsType::BRAVE_REFERRERS, brave_shields::kReferrers,
+           CONTENT_SETTING_BLOCK, WebsiteSettingsInfo::SYNCABLE,
+           /*allowlisted_schemes=*/{},
+           /*valid_settings=*/{CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK},
+           WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+           WebsiteSettingsRegistry::DESKTOP |
+               WebsiteSettingsRegistry::PLATFORM_ANDROID,
+           ContentSettingsInfo::INHERIT_IN_INCOGNITO,
+           PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+
+  /* The default value for BRAVE_COOKIES specified during registration isn't
+   * important because the GetCookieControlType function identifies the default
+   * by looking for a (*,*) pattern and uses the COOKIES value.
+   * BRAVE_COOKIES is registered with CONTENT_SETTING_ALLOW for consistency with
+   * the COOKIES type. */
+  Register(
+      ContentSettingsType::BRAVE_COOKIES, brave_shields::kCookies,
+      CONTENT_SETTING_ALLOW, WebsiteSettingsInfo::SYNCABLE,
+      /*allowlisted_schemes=*/{kChromeUIScheme, kChromeDevToolsScheme},
+      /*valid_settings=*/
+      {CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK},
+      WebsiteSettingsInfo::REQUESTING_ORIGIN_WITH_TOP_ORIGIN_EXCEPTIONS_SCOPE,
+      WebsiteSettingsRegistry::DESKTOP |
+          WebsiteSettingsRegistry::PLATFORM_ANDROID,
+      ContentSettingsInfo::INHERIT_IN_INCOGNITO,
+      PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+
+  Register(ContentSettingsType::BRAVE_FINGERPRINTING_V2,
+           brave_shields::kFingerprintingV2, CONTENT_SETTING_ASK,
+           WebsiteSettingsInfo::SYNCABLE, /*allowlisted_schemes=*/{},
+           /*valid_settings=*/
+           {CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK, CONTENT_SETTING_ASK},
+           WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+           WebsiteSettingsRegistry::DESKTOP |
+               WebsiteSettingsRegistry::PLATFORM_ANDROID |
+               WebsiteSettingsRegistry::PLATFORM_IOS,
+           ContentSettingsInfo::INHERIT_IN_INCOGNITO,
+           PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+
+  Register(ContentSettingsType::BRAVE_SHIELDS, brave_shields::kBraveShields,
+           CONTENT_SETTING_ALLOW, WebsiteSettingsInfo::SYNCABLE,
+           /*allowlisted_schemes=*/{},
+           /*valid_settings=*/{CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK},
+           WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+           WebsiteSettingsRegistry::DESKTOP |
+               WebsiteSettingsRegistry::PLATFORM_ANDROID |
+               WebsiteSettingsRegistry::PLATFORM_IOS,
+           ContentSettingsInfo::INHERIT_IN_INCOGNITO,
+           PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+
+  Register(ContentSettingsType::BRAVE_REMEMBER_1P_STORAGE,
+           "brave_remember_1p_storage",
+           net::features::kBraveForgetFirstPartyStorageByDefault.Get()
+               ? CONTENT_SETTING_BLOCK
+               : CONTENT_SETTING_ALLOW,
+           WebsiteSettingsInfo::UNSYNCABLE, {},
+           {CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK},
+           WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+           WebsiteSettingsRegistry::DESKTOP |
+               WebsiteSettingsRegistry::PLATFORM_ANDROID,
+           ContentSettingsInfo::INHERIT_IN_INCOGNITO,
+           PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+
+  for (auto settings_type = ContentSettingsType::BRAVE_WEBCOMPAT_NONE;
+       settings_type != ContentSettingsType::BRAVE_WEBCOMPAT_ALL;
+       settings_type = static_cast<ContentSettingsType>(
+           static_cast<int32_t>(settings_type) + 1)) {
+    const auto match = kSettingsNames.find(settings_type);
+    if (match != kSettingsNames.end()) {
+      Register(
+          settings_type, match->second, CONTENT_SETTING_BLOCK,
+          WebsiteSettingsInfo::UNSYNCABLE, /*allowlisted_schemes=*/{},
+          /*valid_settings=*/
+          {CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK},
+          WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+          WebsiteSettingsRegistry::DESKTOP |
+              WebsiteSettingsRegistry::PLATFORM_ANDROID,
+          ContentSettingsInfo::INHERIT_IN_INCOGNITO,
+          PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+    }
+  }
+
+  website_settings_registry_->Register(
+      ContentSettingsType::BRAVE_SHIELDS_METADATA,
+      brave_shields::kBraveShieldsMetadata, base::Value(),
+      WebsiteSettingsInfo::UNSYNCABLE, WebsiteSettingsInfo::NOT_LOSSY,
+      WebsiteSettingsInfo::REQUESTING_SCHEMEFUL_SITE_ONLY_SCOPE,
+      WebsiteSettingsRegistry::DESKTOP |
+          WebsiteSettingsRegistry::PLATFORM_ANDROID |
+          WebsiteSettingsRegistry::PLATFORM_IOS,
+      WebsiteSettingsInfo::DONT_INHERIT_IN_INCOGNITO);
+
+  website_settings_registry_->Register(
+      ContentSettingsType::BRAVE_COSMETIC_FILTERING,
+      brave_shields::kCosmeticFiltering,
+      brave_shields::CosmeticFilteringSetting::DefaultValue(),
+      WebsiteSettingsInfo::SYNCABLE, WebsiteSettingsInfo::NOT_LOSSY,
+      WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+      WebsiteSettingsRegistry::DESKTOP |
+          WebsiteSettingsRegistry::PLATFORM_ANDROID |
+          WebsiteSettingsRegistry::PLATFORM_IOS,
+      WebsiteSettingsInfo::INHERIT_IN_INCOGNITO);
+
+  website_settings_registry_->Register(
+      ContentSettingsType::BRAVE_AUTO_SHRED, brave_shields::kBraveAutoShred,
+      brave_shields::AutoShredSetting::DefaultValue(),
+      WebsiteSettingsInfo::UNSYNCABLE, WebsiteSettingsInfo::NOT_LOSSY,
+      WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+      WebsiteSettingsRegistry::DESKTOP |
+          WebsiteSettingsRegistry::PLATFORM_ANDROID |
+          WebsiteSettingsRegistry::PLATFORM_IOS,
+      WebsiteSettingsInfo::INHERIT_IN_INCOGNITO);
+
+}
+
+}  // namespace content_settings

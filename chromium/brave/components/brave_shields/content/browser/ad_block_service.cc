@@ -119,7 +119,7 @@ void AdBlockService::SourceProviderObserver::OnDATFileRead(
 
 void AdBlockService::SourceProviderObserver::OnFilterSetCreated(
     std::unique_ptr<rust::Box<adblock::FilterSet>> filter_set) {
-  TRACE_EVENT("brave.adblock", "OnFilterSetCreated");
+  TRACE_EVENT("loading", "OnFilterSetCreated");
   LoadResources(std::move(filter_set));
 }
 
@@ -176,7 +176,7 @@ AdBlockService::AdBlockService(
       engine_wrapper_(task_runner_,
                       std::make_unique<AdBlockEngine>(true),
                       std::make_unique<AdBlockEngine>(false)) {
-  TRACE_EVENT("brave.adblock", "AdBlockService");
+  TRACE_EVENT("loading", "AdBlockService");
   // Initializes adblock-rust's domain resolution implementation
   adblock::set_domain_resolver();
 

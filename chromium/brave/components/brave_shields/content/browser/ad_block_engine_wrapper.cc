@@ -62,7 +62,7 @@ adblock::BlockerResult AdBlockEngineWrapper::ShouldStartRequest(
     bool previously_matched_exception,
     bool previously_matched_important) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  TRACE_EVENT("brave.adblock", "ShouldStartRequest", "url", url);
+  TRACE_EVENT("loading", "ShouldStartRequest", "url", url);
 
   adblock::BlockerResult fp_result = default_engine_->ShouldStartRequest(
       url, resource_type, request_initiator, method, previously_matched_rule,
@@ -160,7 +160,7 @@ std::optional<std::string> AdBlockEngineWrapper::GetCspDirectives(
     const url::Origin& first_party_origin,
     const std::string& method) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  TRACE_EVENT("brave.adblock", "GetCspDirectives", "url", url);
+  TRACE_EVENT("loading", "GetCspDirectives", "url", url);
   auto csp_directives = default_engine_->GetCspDirectives(
       url, resource_type, first_party_origin, method);
 
@@ -203,7 +203,7 @@ base::DictValue AdBlockEngineWrapper::UrlCosmeticResources(
     const std::string& url,
     bool aggressive_blocking) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  TRACE_EVENT("brave.adblock", "UrlCosmeticResources", "url", url);
+  TRACE_EVENT("loading", "UrlCosmeticResources", "url", url);
 
   base::DictValue resources = default_engine_->UrlCosmeticResources(url);
 
@@ -243,7 +243,7 @@ base::DictValue AdBlockEngineWrapper::HiddenClassIdSelectors(
     const std::vector<std::string>& ids,
     const std::vector<std::string>& exceptions) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  TRACE_EVENT("brave.adblock", "HiddenClassIdSelectors", "classes", classes,
+  TRACE_EVENT("loading", "HiddenClassIdSelectors", "classes", classes,
               "ids", ids);
 
   base::ListValue hide_selectors =
@@ -269,7 +269,7 @@ base::DictValue AdBlockEngineWrapper::HiddenClassIdSelectors(
 // https://docs.rs/adblock/latest/adblock/cosmetic_filter_cache/struct.ProceduralOrActionFilter.html
 // static
 void AdBlockEngineWrapper::StripProceduralFilters(base::DictValue& resources) {
-  TRACE_EVENT("brave.adblock", "StripProceduralFilters");
+  TRACE_EVENT("loading", "StripProceduralFilters");
   base::ListValue* procedural_actions =
       resources.FindList(kCosmeticResourcesProceduralActions);
   if (procedural_actions) {
@@ -313,7 +313,7 @@ void AdBlockEngineWrapper::StripProceduralFilters(base::DictValue& resources) {
 void AdBlockEngineWrapper::MergeResourcesInto(base::DictValue from,
                                               base::DictValue& into,
                                               bool force_hide) {
-  TRACE_EVENT("brave.adblock", "MergeResourcesInto");
+  TRACE_EVENT("loading", "MergeResourcesInto");
   base::ListValue* resources_hide_selectors = nullptr;
   if (force_hide) {
     resources_hide_selectors = into.FindList("force_hide_selectors");

@@ -1,0 +1,149 @@
+--- a/components/content_settings/core/browser/BUILD.gn
++++ b/components/content_settings/core/browser/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//brave/components/content_settings/core/browser/sources.gni")
+ import("//build/config/features.gni")
+ import("//content/public/common/features.gni")
+ 
+@@ -53,6 +54,7 @@ static_library("browser") {
+     "website_settings_registry.cc",
+     "website_settings_registry.h",
+   ]
++  sources += brave_components_content_settings_core_browser_sources
+ 
+   public_deps = [
+     "//base",
+@@ -73,6 +75,7 @@ static_library("browser") {
+     "//services/preferences/public/cpp",
+     "//services/tracing/public/cpp",
+   ]
++  deps += brave_components_content_settings_core_browser_deps
+ 
+   if (use_blink) {
+     deps += [
+--- a/components/content_settings/core/browser/content_settings_default_provider.cc
++++ b/components/content_settings/core/browser/content_settings_default_provider.cc
+@@ -391,6 +391,7 @@ void DefaultProvider::OnPreferenceChange
+ 
+ base::Value DefaultProvider::ReadFromPref(ContentSettingsType content_type) {
+   const base::Value& value = prefs_->GetValue(GetPrefName(content_type));
++  BRAVE_DEFAULT_PROVIDER_READ_FROM_PREF
+   // Validate settings.
+   if (value.is_int()) {
+     return ContentSettingToValue(IntToContentSetting(value.GetInt()));
+@@ -435,6 +436,7 @@ void DefaultProvider::DiscardOrMigrateOb
+   // TODO(https://crbug.com/367181093): clean this up.
+   prefs_->ClearPref(kBug364820109AlreadyWorkedAroundPref);
+ #endif  // !BUILDFLAG(IS_IOS)
++  BRAVE_DISCARD_OR_MIGRATE_OBSOLETE_PREFERENCES
+ }
+ 
+ void DefaultProvider::MigrateGeolocationDefaultValue() {
+--- a/components/content_settings/core/browser/content_settings_pref.cc
++++ b/components/content_settings/core/browser/content_settings_pref.cc
+@@ -200,6 +200,7 @@ void ContentSettingsPref::SetWebsiteSett
+   DCHECK(thread_checker_.CalledOnValidThread());
+   DCHECK(prefs_);
+   DCHECK(primary_pattern != ContentSettingsPattern::Wildcard() ||
++         BRAVE_SET_WEBSITE_SETTING
+          secondary_pattern != ContentSettingsPattern::Wildcard());
+ 
+   // Update in memory value map.
+--- a/components/content_settings/core/browser/content_settings_pref_provider.h
++++ b/components/content_settings/core/browser/content_settings_pref_provider.h
+@@ -83,6 +83,7 @@ class PrefProvider : public UserModifiab
+   ContentSettingsPref* GetPref(ContentSettingsType type) const;
+ 
+  private:
++  friend class BravePrefProvider;
+   friend class DeadlockCheckerObserver;  // For testing.
+ 
+   void Notify(const ContentSettingsPattern& primary_pattern,
+--- a/components/content_settings/core/browser/content_settings_registry.cc
++++ b/components/content_settings/core/browser/content_settings_registry.cc
+@@ -838,6 +838,7 @@ void ContentSettingsRegistry::Init() {
+                WebsiteSettingsRegistry::PLATFORM_ANDROID,
+            ContentSettingsInfo::DONT_INHERIT_IN_INCOGNITO,
+            PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
++  BRAVE_INIT
+ }
+ 
+ void ContentSettingsRegistry::Register(
+--- a/components/content_settings/core/common/content_settings.h
++++ b/components/content_settings/core/common/content_settings.h
+@@ -143,6 +143,7 @@ enum class SettingSource {
+   kInstalledWebApp,
+   kOsJavascriptOptimizer,
+   kTest,
++  kRemoteList,
+ };
+ 
+ // |SettingInfo| provides meta data for content setting values. |source|
+--- a/components/content_settings/core/common/content_settings_enums.mojom
++++ b/components/content_settings/core/common/content_settings_enums.mojom
+@@ -78,6 +78,7 @@ enum ProviderType {
+   kPrefProvider,
+   kJavascriptOptimizerAndroidProvider,
+   kExtensionInstallTimePermissionProvider,
++  kRemoteListProvider,
+ 
+   // The following providers are for tests only. The priority is intentionally
+   // higher than kDefaultProvider.
+--- a/components/content_settings/core/common/content_settings_uma_constants.h
++++ b/components/content_settings/core/common/content_settings_uma_constants.h
+@@ -174,6 +174,52 @@ inline constexpr auto kContentSettingsTy
+ 
+         // As mentioned at the top, please don't forget to update ContentType in
+         // enums.xml when you add entries here!
++        {ContentSettingsType::BRAVE_ADS, GetBraveHistogramValue(0)},
++        {ContentSettingsType::BRAVE_COSMETIC_FILTERING, GetBraveHistogramValue(1)},
++        {ContentSettingsType::BRAVE_TRACKERS, GetBraveHistogramValue(2)},
++        {ContentSettingsType::BRAVE_HTTP_UPGRADABLE_RESOURCES, GetBraveHistogramValue(3)},
++        {ContentSettingsType::BRAVE_FINGERPRINTING_V2, GetBraveHistogramValue(4)},
++        {ContentSettingsType::BRAVE_SHIELDS, GetBraveHistogramValue(5)},
++        {ContentSettingsType::BRAVE_REFERRERS, GetBraveHistogramValue(6)},
++        {ContentSettingsType::BRAVE_COOKIES, GetBraveHistogramValue(7)},
++        {ContentSettingsType::BRAVE_SPEEDREADER, GetBraveHistogramValue(8)},
++        {ContentSettingsType::BRAVE_ETHEREUM, GetBraveHistogramValue(9)},
++        {ContentSettingsType::BRAVE_SOLANA, GetBraveHistogramValue(10)},
++        {ContentSettingsType::BRAVE_GOOGLE_SIGN_IN, GetBraveHistogramValue(11)},
++        {ContentSettingsType::BRAVE_HTTPS_UPGRADE, GetBraveHistogramValue(12)},
++        {ContentSettingsType::BRAVE_REMEMBER_1P_STORAGE, GetBraveHistogramValue(13)},
++        {ContentSettingsType::BRAVE_OPEN_AI_CHAT, GetBraveHistogramValue(15)},
++        {ContentSettingsType::BRAVE_AUTO_SHRED, GetBraveHistogramValue(16)},
++        // Begin webcompat items
++        {ContentSettingsType::BRAVE_WEBCOMPAT_NONE, GetBraveHistogramValue(50)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_AUDIO, GetBraveHistogramValue(51)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_CANVAS, GetBraveHistogramValue(52)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_DEVICE_MEMORY, GetBraveHistogramValue(53)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_EVENT_SOURCE_POOL,
++         GetBraveHistogramValue(54)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_FONT, GetBraveHistogramValue(55)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_HARDWARE_CONCURRENCY,
++         GetBraveHistogramValue(56)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_KEYBOARD, GetBraveHistogramValue(57)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_LANGUAGE, GetBraveHistogramValue(58)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_MEDIA_DEVICES, GetBraveHistogramValue(59)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_PLUGINS, GetBraveHistogramValue(60)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_SCREEN, GetBraveHistogramValue(61)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_SPEECH_SYNTHESIS,
++         GetBraveHistogramValue(62)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_USB_DEVICE_SERIAL_NUMBER,
++         GetBraveHistogramValue(63)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_USER_AGENT, GetBraveHistogramValue(64)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_WEBGL, GetBraveHistogramValue(65)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_WEBGL2, GetBraveHistogramValue(66)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_WEBGPU, GetBraveHistogramValue(67)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_WEB_SOCKETS_POOL,
++         GetBraveHistogramValue(68)},
++        {ContentSettingsType::BRAVE_WEBCOMPAT_ALL, GetBraveHistogramValue(69)},
++        {ContentSettingsType::BRAVE_SHIELDS_METADATA, GetBraveHistogramValue(70)},
++        {ContentSettingsType::BRAVE_CARDANO, GetBraveHistogramValue(71)},
++        {ContentSettingsType::BRAVE_PSST, GetBraveHistogramValue(72)},
++        {ContentSettingsType::BRAVE_POLKADOT, GetBraveHistogramValue(73)},
+     });
+ // LINT.ThenChange(//tools/metrics/histograms/enums.xml:ContentType)
+ 

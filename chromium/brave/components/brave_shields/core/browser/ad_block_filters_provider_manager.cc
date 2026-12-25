@@ -153,7 +153,7 @@ void AdBlockFiltersProviderManager::LoadFilterSetForEngine(
     base::OnceCallback<
         void(base::OnceCallback<void(rust::Box<adblock::FilterSet>*)>)> cb) {
   const uint64_t flow_id = base::RandUint64();
-  TRACE_EVENT("brave.adblock",
+  TRACE_EVENT("loading",
               "AdBlockFiltersProviderManager::LoadFilterSetForEngine",
               perfetto::Flow::ProcessScoped(flow_id), "is_default_engine",
               is_for_default_engine);
@@ -189,7 +189,7 @@ void AdBlockFiltersProviderManager::FinishCombinating(
     uint64_t flow_id,
     std::vector<base::OnceCallback<void(rust::Box<adblock::FilterSet>*)>>
         results) {
-  TRACE_EVENT("brave.adblock",
+  TRACE_EVENT("loading",
               "AdBlockFiltersProviderManager::FinishCombinating",
               perfetto::TerminatingFlow::ProcessScoped(flow_id));
   std::move(cb).Run(base::BindOnce(&RunAllResults, std::move(results)));
