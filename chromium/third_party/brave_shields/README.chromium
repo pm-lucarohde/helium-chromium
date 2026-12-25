@@ -1,0 +1,17 @@
+Name: Brave Shields
+Short Name: brave-core
+URL: https://github.com/brave/brave-core
+Revision: 7f787fb072e48b9d49afea29a657e411b96e5d10
+License: MPL-2.0
+License File: ../../brave/LICENSE
+Shipped: yes
+Security Critical: yes
+
+Description:
+Brave Shields, vendored into //brave with devutils/import_shields.py. The
+vendored paths are listed in devutils/shields_sources.list.
+
+Local Modifications:
+Adapted to build in Helium. To see the changes against Revision, run this with
+a brave-core checkout that has that commit:
+python3 devutils/import_shields.py --brave-core <checkout> --diff
