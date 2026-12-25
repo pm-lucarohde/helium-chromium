@@ -1,0 +1,16 @@
+# Copyright (c) 2018 The Brave Authors. All rights reserved.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this file,
+# You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# Trimmed version of brave-core's //brave/build:compiler.
+config("compiler") {
+  # Quoted includes look in //brave/chromium_src first, so overrides replace
+  # Chromium headers. The overrides reach the original file with <...>.
+  cflags = []
+  if (is_win) {
+    # clang-cl doesn't know -iquote
+    cflags += [ "-Xclang" ]
+  }
+  cflags += [ "-iquote" + rebase_path("//brave/chromium_src", root_build_dir) ]
+}

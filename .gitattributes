@@ -1,1 +1,5 @@
 *.patch linguist-language=C++
+
+# Shields patches are appended to the end of the series, where upstream adds
+# its own. Keep both sides when merging.
+patches/series merge=union

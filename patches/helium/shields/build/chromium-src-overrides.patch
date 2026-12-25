@@ -1,0 +1,62 @@
+--- a/build/config/BUILDCONFIG.gn
++++ b/build/config/BUILDCONFIG.gn
+@@ -392,6 +392,7 @@ default_compiler_configs = [
+   "//build/config/sanitizers:default_sanitizer_flags",
+   "//build/config:feature_flags",
+ ]
++default_compiler_configs += [ "//brave/build:compiler" ]
+ 
+ if (is_win) {
+   default_compiler_configs += [
+--- a/build/config/siso/main.star
++++ b/build/config/siso/main.star
+@@ -20,6 +20,7 @@ load("./mac.star", chromium_mac = "chrom
+ load("./mojo.star", "mojo")
+ load("./platform.star", "platform")
+ load("./rust.star", "rust")
++load("./shields.star", "shields")
+ load("./simple.star", "simple")
+ load("./typescript_all.star", "typescript_all")
+ load("./windows.star", chromium_windows = "chromium")
+@@ -139,6 +140,8 @@ def init(ctx):
+     handlers.update(simple.handlers)
+     handlers.update(typescript_all.handlers)
+ 
++    step_config = shields.configure(step_config, handlers)
++
+     return module(
+         "config",
+         step_config = json.encode(step_config),
+--- a/mojo/public/tools/bindings/checks/mojom_attributes_check.py
++++ b/mojo/public/tools/bindings/checks/mojom_attributes_check.py
+@@ -6,6 +6,8 @@
+ import mojom.generate.check as check
+ 
+ _COMMON_ATTRIBUTES = {
++  'BraveAdd',
++  'BraveExtend',
+   'EnableIf',
+   'EnableIfNot',
+   'VendorSpecified',
+--- a/mojo/public/tools/mojom/mojom_parser.py
++++ b/mojo/public/tools/mojom/mojom_parser.py
+@@ -562,6 +562,10 @@ already present in the provided output r
+   logging.info('Finished')
+ 
+ 
++sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 4, 'brave', 'script'))
++from brave_chromium_utils import inline_chromium_src_override
++inline_chromium_src_override(globals(), locals())
++
+ if __name__ == '__main__':
+   Run(sys.argv[1:])
+   # Exit without running GC, which can save multiple seconds due to the large
+--- a/build/config/unsafe_buffers_paths.txt
++++ b/build/config/unsafe_buffers_paths.txt
+@@ -64,3 +64,6 @@ $../../
+ -third_party/angle/util/egl_loader_autogen.cpp
+ -third_party/angle/util/gles_loader_autogen.cpp
+ -third_party/angle/util/windows/wgl_loader_autogen.cpp
++
++# Relative includes resolve through the -iquote path of //brave/build:compiler
++-brave/chromium_src/../../third_party/ffmpeg
