@@ -515,3 +515,4 @@ helium/shields/core/storage.patch
 helium/shields/core/farbling.patch
 helium/shields/ui.patch
 helium/shields/core/https-upgrades.patch
+helium/shields/remove-ublock.patch
