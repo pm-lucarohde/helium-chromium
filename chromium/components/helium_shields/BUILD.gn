@@ -1,0 +1,43 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+source_set("list_preprocessor") {
+  sources = [
+    "list_preprocessor.cc",
+    "list_preprocessor.h",
+  ]
+
+  deps = [ "//base" ]
+}
+
+component("helium_shields") {
+  defines = [ "IS_HELIUM_SHIELDS_IMPL" ]
+
+  sources = [
+    "list_fetcher.cc",
+    "list_fetcher.h",
+  ]
+
+  deps = [
+    ":list_preprocessor",
+    "//base",
+    "//net",
+    "//services/network/public/cpp",
+    "//services/network/public/mojom",
+    "//url",
+  ]
+}
+
+# Needs neither Chromium's test launcher nor its test data, which the source
+# tarballs don't include.
+executable("helium_shields_unittests") {
+  testonly = true
+  sources = [ "list_preprocessor_unittest.cc" ]
+
+  deps = [
+    ":list_preprocessor",
+    "//testing/gtest",
+    "//testing/gtest:gtest_main",
+  ]
+}
