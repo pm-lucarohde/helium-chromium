@@ -44,8 +44,11 @@ def _read_source(path):
 
 def _new_files():
     """Yields (origin, path, contents) for files in chromium/ and files that patches add"""
+    # Files from Brave are no text or have no license header in some cases
+    vendored = {f'brave/{path}' for path in _read_text('../devutils/shields_vendored.list')}
     for path in _source_files():
-        yield f'{mount.SOURCES_DIR}/', path, _read_source(path)
+        if path not in vendored:
+            yield f'{mount.SOURCES_DIR}/', path, _read_source(path)
 
     for patch in series:
         if 'helium' not in patch:

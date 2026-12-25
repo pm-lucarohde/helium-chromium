@@ -1,0 +1,82 @@
+name: Sync with Helium and Brave
+
+# Scheduled runs need this file on the default branch, which is "shields".
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    if: github.repository != 'imputnet/helium'
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: shields
+          fetch-depth: 0
+
+      - name: Set up CI environment
+        uses: ./.github/actions/ci-setup
+
+      - name: Merge
+        id: merge
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          before=$(git rev-parse HEAD)
+          ./devutils/sync_shields.py --brave-core "$RUNNER_TEMP/brave-core" \
+            --report "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          [ "$before" = "$(git rev-parse HEAD)" ] || echo 'changed=true' >> "$GITHUB_OUTPUT"
+
+      - name: Restore Chromium download cache
+        if: steps.merge.outputs.changed
+        uses: actions/cache@v5
+        with:
+          path: chromium_download_cache
+          key: ${{ runner.os }}-chromium-download-cache-${{ hashFiles('chromium_version.txt', 'downloads.ini', 'deps.ini') }}
+
+      - name: Validate patches
+        if: steps.merge.outputs.changed
+        run: |
+          mkdir -p chromium_download_cache
+          for list in downloads.ini deps.ini; do
+            ./utils/downloads.py retrieve -i "$list" -c chromium_download_cache
+            ./utils/downloads.py unpack -i "$list" -c chromium_download_cache chromium_src
+          done
+          ./devutils/validate_patches.py -l chromium_src -v 2>&1 | tee validation.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Push
+        if: steps.merge.outputs.changed
+        run: git push origin HEAD:shields
+
+      - name: Report a failure
+        if: failure()
+        run: |
+          report="$RUNNER_TEMP/report.md"
+          touch "$report"
+          if [ -f validation.log ]; then
+            printf '\n## Patches that no longer apply\n\n```\n%s\n```\n' \
+              "$(grep 'failed validation' validation.log | tail -n 40)" >> "$report"
+          fi
+          printf '\nLog: %s/%s/actions/runs/%s\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$report"
+          title='Sync needs manual work'
+          issue=$(gh issue list --state open --search "in:title \"$title\"" \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then
+            gh issue edit "$issue" --body-file "$report"
+          else
+            gh issue create --title "$title" --body-file "$report"
+          fi

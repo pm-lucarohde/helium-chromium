@@ -14,7 +14,7 @@ _HEADER_LINES = 10
 
 # Chromium doesn't put license headers in these
 _HEADERLESS_NAMES = ('DEPS', 'README.chromium')
-_HEADERLESS_SUFFIXES = ('.html', '.grd', '.grdp', '.xtb', '.plist')
+_HEADERLESS_SUFFIXES = ('.html', '.json', '.grd', '.grdp', '.xtb', '.plist')
 
 
 def needs_license_header(path):
