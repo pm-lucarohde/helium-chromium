@@ -26,6 +26,10 @@ namespace request_otr {
 class RequestOTRComponentInstallerPolicy;
 }
 
+namespace query_filter {
+class QueryFilterLoader;
+}  // namespace query_filter
+
 namespace webcompat {
 class WebcompatExceptionsService;
 }
@@ -61,6 +65,7 @@ class COMPONENT_EXPORT(BRAVE_COMPONENT_UPDATER) LocalDataFilesObserver {
   friend class debounce::DebounceComponentInstaller;
   friend class request_otr::RequestOTRComponentInstallerPolicy;
   friend class webcompat::WebcompatExceptionsService;
+  friend class query_filter::QueryFilterLoader;
 
   explicit LocalDataFilesObserver(
       LocalDataFilesService* local_data_files_service);

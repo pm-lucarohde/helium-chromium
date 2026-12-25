@@ -1,0 +1,205 @@
+--- a/components/content_settings/core/common/cookie_settings_base.cc
++++ b/components/content_settings/core/common/cookie_settings_base.cc
+@@ -384,6 +384,7 @@ CookieSettingsBase::DecideAccess(const G
+     return BlockAllCookies{};
+   }
+ 
++  BRAVE_COOKIE_SETTINGS_BASE_DECIDE_ACCESS
+   if (!is_third_party_request) {
+     return AllowAllCookies{ThirdPartyCookieAllowMechanism::kNone};
+   }
+@@ -504,6 +505,7 @@ CookieSettingsBase::GetCookieSettingInte
+   if (std::holds_alternative<AllowPartitionedCookies>(choice)) {
+     CHECK(is_third_party_request);
+     CHECK(block_third_party_cookies);
++    BRAVE_COOKIE_SETTINGS_BASE_GET_COOKIES_SETTINGS_INTERNAL_IS_EXPLICIT_SETTING
+     CHECK(!is_explicit_setting);
+ 
+     if (info) {
+--- a/components/content_settings/core/common/cookie_settings_base.h
++++ b/components/content_settings/core/common/cookie_settings_base.h
+@@ -79,7 +79,7 @@ class CookieSettingsBase {
+   CookieSettingsBase(const CookieSettingsBase&) = delete;
+   CookieSettingsBase& operator=(const CookieSettingsBase&) = delete;
+ 
+-  virtual ~CookieSettingsBase() = default;
++  virtual ~CookieSettingsBase();
+ 
+   // Enum for measuring the mechanism for re-enabling third-party cookies when
+   // applying 3PCD experiment. These values are persisted to logs. Entries
+--- a/content/browser/renderer_host/render_frame_host_impl.cc
++++ b/content/browser/renderer_host/render_frame_host_impl.cc
+@@ -6035,6 +6035,11 @@ net::IsolationInfo RenderFrameHostImpl::
+     candidate_site_for_cookies = net::SiteForCookies(top_frame_site);
+   }
+ 
++  if (is_main_frame()) {
++    ephemeral_storage_token_ =
++        GetContentClient()->browser()->GetEphemeralStorageToken(
++            this, top_frame_origin);
++  }
+   std::optional<base::UnguessableToken> nonce =
+       ComputeNonce(is_credentialless, fenced_frame_nonce_for_navigation);
+   return net::IsolationInfo::Create(
+@@ -6046,6 +6051,14 @@ net::IsolationInfo RenderFrameHostImpl::
+ std::optional<base::UnguessableToken> RenderFrameHostImpl::ComputeNonce(
+     bool is_credentialless,
+     std::optional<base::UnguessableToken> fenced_frame_nonce_for_navigation) {
++  const RenderFrameHostImpl* main_frame = this;
++  while (main_frame->parent_) {
++    main_frame = main_frame->parent_;
++  }
++  if (main_frame->ephemeral_storage_token_) {
++    return main_frame->ephemeral_storage_token_;
++  }
++
+   // If it's a credentialless frame tree, use its nonce even if it's within a
+   // fenced frame tree to maintain the guarantee that a credentialless frame
+   // tree has a unique nonce.
+--- a/content/browser/renderer_host/render_frame_host_impl.h
++++ b/content/browser/renderer_host/render_frame_host_impl.h
+@@ -5284,6 +5284,10 @@ class CONTENT_EXPORT RenderFrameHostImpl
+   // scoped lifetime and changes on cross-document navigations.
+   std::optional<base::UnguessableToken> embedding_token_;
+ 
++  // Set for the main frame when the isolation info of a page is computed, see
++  // `ContentBrowserClient::GetEphemeralStorageToken()`.
++  std::optional<base::UnguessableToken> ephemeral_storage_token_;
++
+   // Observers listening to cookie access notifications for the current
+   // document in this RenderFrameHost. Note: at the moment this set is not
+   // cleared when a new document is created in this RenderFrameHost. This is
+--- a/net/cookies/cookie_deletion_info.h
++++ b/net/cookies/cookie_deletion_info.h
+@@ -158,6 +158,7 @@ struct NET_EXPORT CookieDeletionInfo {
+   // If true, third-party cookie blocking applies to the context that triggered
+   // the deletion. In this case, we should only delete partitioned cookies.
+   bool partitioned_state_only = false;
++  BRAVE_COOKIE_DELETION_INFO_H
+ };
+ 
+ }  // namespace net
+--- a/net/cookies/cookie_monster_change_dispatcher.cc
++++ b/net/cookies/cookie_monster_change_dispatcher.cc
+@@ -113,7 +113,7 @@ void CookieMonsterChangeDispatcher::Subs
+ }
+ 
+ CookieMonsterChangeDispatcher::CookieMonsterChangeDispatcher(
+-    const CookieMonster* cookie_monster)
++    const CookieMonster_ChromiumImpl* cookie_monster)
+     : cookie_monster_(cookie_monster) {}
+ 
+ CookieMonsterChangeDispatcher::~CookieMonsterChangeDispatcher() {
+--- a/net/cookies/cookie_monster_change_dispatcher.h
++++ b/net/cookies/cookie_monster_change_dispatcher.h
+@@ -24,7 +24,7 @@
+ namespace net {
+ 
+ class CookieAccessDelegate;
+-class CookieMonster;
++class CookieMonster_ChromiumImpl;
+ 
+ // CookieChangeDispatcher implementation used by CookieMonster.
+ class CookieMonsterChangeDispatcher : public CookieChangeDispatcher {
+@@ -33,7 +33,7 @@ class CookieMonsterChangeDispatcher : pu
+       base::RepeatingCallbackList<void(const CookieChangeInfo&)>;
+ 
+   // Expects |cookie_monster| to outlive this.
+-  explicit CookieMonsterChangeDispatcher(const CookieMonster* cookie_monster);
++  explicit CookieMonsterChangeDispatcher(const CookieMonster_ChromiumImpl* cookie_monster);
+ 
+   CookieMonsterChangeDispatcher(const CookieMonsterChangeDispatcher&) = delete;
+   CookieMonsterChangeDispatcher& operator=(
+@@ -150,7 +150,7 @@ class CookieMonsterChangeDispatcher : pu
+   // Called by the Subscription destructor.
+   void UnlinkSubscription(Subscription* subscription);
+ 
+-  raw_ptr<const CookieMonster> cookie_monster_;
++  raw_ptr<const CookieMonster_ChromiumImpl> cookie_monster_;
+ 
+   CookieDomainMap cookie_domain_map_;
+ 
+--- a/net/url_request/url_request_http_job.cc
++++ b/net/url_request/url_request_http_job.cc
+@@ -766,6 +766,7 @@ void URLRequestHttpJob::AddExtraHeaders(
+       request()->context()->enable_brotli(),
+       request()->context()->enable_zstd());
+ 
++  BraveAcceptLanguageHttpHeaderReposition(request_info_.extra_headers);
+   if (http_user_agent_settings_) {
+     // Only add default Accept-Language if the request didn't have it
+     // specified.
+--- a/net/url_request/url_request_http_job.h
++++ b/net/url_request/url_request_http_job.h
+@@ -83,6 +83,8 @@ class NET_EXPORT_PRIVATE URLRequestHttpJ
+   RequestPriority priority() const { return priority_; }
+ 
+  private:
++  CookieOptions CreateCookieOptions(
++      CookieOptions::SameSiteCookieContext same_site_context) const;
+   // For CookieRequestScheme histogram enum.
+   FRIEND_TEST_ALL_PREFIXES(URLRequestHttpJobTest,
+                            CookieSchemeRequestSchemeHistogram);
+--- a/services/network/cookie_manager.cc
++++ b/services/network/cookie_manager.cc
+@@ -411,6 +411,7 @@ CookieDeletionInfo DeletionFilterToInfo(
+   delete_info.name = std::move(filter->cookie_name);
+   delete_info.url = std::move(filter->url);
+   delete_info.host = std::move(filter->host_name);
++  BRAVE_DELETIONFILTERTOINFO
+ 
+   switch (filter->session_control) {
+     case mojom::CookieDeletionSessionControl::IGNORE_CONTROL:
+--- a/services/network/network_service_network_delegate.cc
++++ b/services/network/network_service_network_delegate.cc
+@@ -94,6 +94,8 @@ int NetworkServiceNetworkDelegate::OnBef
+     net::URLRequest* request,
+     net::CompletionOnceCallback callback,
+     GURL* new_url) {
++  MaybeDisableDeviceBoundSessionForEphemeralStorage(
++      request, network_context_->cookie_manager()->cookie_settings());
+   DCHECK(request);
+ 
+   auto* const loader = URLLoader::ForRequest(*request);
+--- a/content/browser/browsing_data/browsing_data_filter_builder_impl.cc
++++ b/content/browser/browsing_data/browsing_data_filter_builder_impl.cc
+@@ -52,6 +52,12 @@ bool MatchesStorageKey(const std::set<ur
+ 
+   for (const auto& origin : origins) {
+     switch (match_mode) {
++      case BrowsingDataFilterBuilder::OriginMatchingMode::kThirdPartiesOnly:
++        if (storage_key.IsThirdPartyContext() &&
++            storage_key.MatchesOriginForTrustedStorageDeletion(origin)) {
++          return is_delete_list;
++        }
++        break;
+       case BrowsingDataFilterBuilder::OriginMatchingMode::kThirdPartiesIncluded:
+         if (storage_key.MatchesOriginForTrustedStorageDeletion(origin)) {
+           return is_delete_list;
+@@ -91,6 +97,15 @@ bool MatchesStorageKey(const std::set<ur
+   };
+ 
+   switch (match_mode) {
++    case OriginMatchingMode::kThirdPartiesOnly:
++      return is_delete_list ==
++             std::ranges::any_of(registerable_domains, [&](const std::string&
++                                                               domain) {
++               return storage_key.IsThirdPartyContext() &&
++                      storage_key
++                          .MatchesRegistrableDomainForTrustedStorageDeletion(
++                              domain);
++             });
+     case OriginMatchingMode::kThirdPartiesIncluded:
+       return third_party_predicate();
+     case OriginMatchingMode::kOriginInAllContexts:
+--- a/base/trace_event/memory_infra_background_allowlist.cc
++++ b/base/trace_event/memory_infra_background_allowlist.cc
+@@ -155,6 +155,8 @@ constexpr auto kAllocatorDumpNameAllowli
+         "discardable",
+         "discardable/child_0x?",
+         "extensions/functions",
++        "extensions/value_store/Extensions.Database.Open.AdBlock Custom "
++        "Resources/0x?",
+         "extensions/value_store/Extensions.Database.Open.OriginManagedConfiguration/0x?",
+         "extensions/value_store/Extensions.Database.Open.Rules/0x?",
+         "extensions/value_store/Extensions.Database.Open.Scripts/0x?",

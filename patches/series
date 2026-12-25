@@ -510,3 +510,8 @@ helium/shields/core/content-settings.patch
 helium/shields/core/strings.patch
 helium/shields/core/list-subscriptions.patch
 helium/shields/core/browser-hooks.patch
+helium/shields/core/renderer.patch
+helium/shields/core/storage.patch
+helium/shields/core/farbling.patch
+helium/shields/ui.patch
+helium/shields/core/https-upgrades.patch

@@ -21,4 +21,277 @@
   <message name="IDS_DOMAIN_BLOCK_GO_BACK_BUTTON" desc="Button that leaves the page that is shown instead of a site that Shields blocks.">
     Go back
   </message>
+  <message name="IDS_BRAVE_ELEMENT_PICKER_CREATE_BTN_DISABLED_LABEL" desc="Label for Element picker's create button in disabled state">
+    Select element you want to block
+  </message>
+  <message name="IDS_BRAVE_ELEMENT_PICKER_CREATE_BTN_ENABLED_LABEL" desc="Label for Element picker's create button in enabled state">
+    Block Elements
+  </message>
+  <message name="IDS_BRAVE_ELEMENT_PICKER_MANAGE_BTN_LABEL" desc="Label for Element picker's manage button">
+    Manage filters
+  </message>
+  <message name="IDS_BRAVE_ELEMENT_PICKER_SHOW_RULES_BTN_LABEL" desc="Label for Element picker's show rules button">
+    Show rules
+  </message>
+  <message name="IDS_BRAVE_ELEMENT_PICKER_HIDE_RULES_BTN_LABEL" desc="Label for Element picker's hide rules button">
+    Hide rules
+  </message>
+  <message name="IDS_BRAVE_ELEMENT_PICKER_QUIT_BTN_LABEL" desc="Label for Element picker's quit button">
+    Cancel
+  </message>
+  <message name="IDS_SHIELDS_TITLE" desc="Name of the feature that blocks ads and trackers.">
+    Shields
+  </message>
+  <message name="IDS_SHIELDS_PANEL_ON" desc="State in the Shields panel.">
+    Shields is on for this site
+  </message>
+  <message name="IDS_SHIELDS_PANEL_OFF" desc="State in the Shields panel.">
+    Shields is off for this site
+  </message>
+  <message name="IDS_SHIELDS_MANAGED" desc="Shown if a policy decides whether Shields is on.">
+    Managed by your organization
+  </message>
+  <message name="IDS_SHIELDS_PANEL_OFF_HINT" desc="Explanation in the Shields panel if it is off for the site.">
+    Ads and trackers are not blocked here.
+  </message>
+  <message name="IDS_SHIELDS_PANEL_BREAK_HINT" desc="Hint in the Shields panel.">
+    If this site looks broken, try turning Shields off.
+  </message>
+  <message name="IDS_SHIELDS_PANEL_NO_SITE" desc="Shown in the Shields panel on pages without a site.">
+    Shields only works on websites.
+  </message>
+  <message name="IDS_SHIELDS_PANEL_BLOCKED" desc="Label of the number of blocked requests in the Shields panel.">
+    Blocked on this page
+  </message>
+  <message name="IDS_SHIELDS_PANEL_ADVANCED" desc="Button that shows more controls in the Shields panel.">
+    Settings for this site
+  </message>
+  <message name="IDS_SHIELDS_TRACKERS" desc="Label of the menu that sets how much is blocked.">
+    Trackers and ads
+  </message>
+  <message name="IDS_SHIELDS_TRACKERS_AGGRESSIVE" desc="Option for trackers and ads.">
+    Block aggressively
+  </message>
+  <message name="IDS_SHIELDS_TRACKERS_STANDARD" desc="Option for trackers and ads.">
+    Block
+  </message>
+  <message name="IDS_SHIELDS_TRACKERS_ALLOW" desc="Option for trackers and ads.">
+    Allow all
+  </message>
+  <message name="IDS_SHIELDS_TRACKERS_HINT" desc="Explanation of the blocking options.">
+    Aggressive blocking also covers content from the site itself and can break pages.
+  </message>
+  <message name="IDS_SHIELDS_HTTPS" desc="Label of the menu for HTTPS upgrades.">
+    Secure connections
+  </message>
+  <message name="IDS_SHIELDS_HTTPS_STRICT" desc="Option for HTTPS upgrades.">
+    Require HTTPS
+  </message>
+  <message name="IDS_SHIELDS_HTTPS_STANDARD" desc="Option for HTTPS upgrades.">
+    Upgrade to HTTPS if possible
+  </message>
+  <message name="IDS_SHIELDS_HTTPS_DISABLED" desc="Option for HTTPS upgrades.">
+    Don't upgrade
+  </message>
+  <message name="IDS_SHIELDS_COOKIES" desc="Label of the menu for cookies.">
+    Cookies
+  </message>
+  <message name="IDS_SHIELDS_COOKIES_CROSS_SITE" desc="Option for cookies.">
+    Block from other sites
+  </message>
+  <message name="IDS_SHIELDS_COOKIES_ALL" desc="Option for cookies.">
+    Block all
+  </message>
+  <message name="IDS_SHIELDS_COOKIES_ALLOW" desc="Option for cookies.">
+    Allow all
+  </message>
+  <message name="IDS_SHIELDS_FINGERPRINTING" desc="Label of the toggle for fingerprinting protection.">
+    Block fingerprinting
+  </message>
+  <message name="IDS_SHIELDS_FINGERPRINTING_HINT" desc="Explanation of fingerprinting protection.">
+    Sites get slightly changed values, which differ on every site and in every session.
+  </message>
+  <message name="IDS_SHIELDS_SCRIPTS" desc="Label of the toggle that blocks JavaScript.">
+    Block scripts
+  </message>
+  <message name="IDS_SHIELDS_SCRIPTS_HINT" desc="Explanation of script blocking.">
+    Most sites don't work without scripts.
+  </message>
+  <message name="IDS_SHIELDS_SCRIPTS_OVERRIDDEN" desc="Shown if a policy or a site setting overrides script blocking.">
+    Another setting decides about scripts here.
+  </message>
+  <message name="IDS_SHIELDS_FORGET" desc="Label of the toggle that deletes the data of a site.">
+    Forget when closed
+  </message>
+  <message name="IDS_SHIELDS_FORGET_HINT" desc="Explanation of the toggle that deletes the data of a site.">
+    Deletes cookies and other data after you close the site.
+  </message>
+  <message name="IDS_SHIELDS_EXCEPTIONS" desc="Heading above the web features that aren't protected against fingerprinting.">
+    Real values for this site
+  </message>
+  <message name="IDS_SHIELDS_BLOCKED_REQUESTS" desc="Heading above the list of blocked addresses.">
+    Blocked requests
+  </message>
+  <message name="IDS_SHIELDS_BLOCKED_SCRIPTS" desc="Heading above the list of blocked scripts.">
+    Blocked scripts
+  </message>
+  <message name="IDS_SHIELDS_ALLOWED_SCRIPTS" desc="Heading above the list of scripts that are allowed for now.">
+    Allowed until the tab is closed
+  </message>
+  <message name="IDS_SHIELDS_ALLOW_ONCE" desc="Button that allows a blocked script until the tab is closed.">
+    Allow once
+  </message>
+  <message name="IDS_SHIELDS_BLOCK_AGAIN" desc="Button that blocks a script again.">
+    Block
+  </message>
+  <message name="IDS_SHIELDS_PICK_ELEMENT" desc="Button that lets the user pick an element on the page to hide. Also in the context menu.">
+    Block an element
+  </message>
+  <message name="IDS_SHIELDS_SHOW_ELEMENTS" desc="Button that removes the filters the user made for a site.">
+    Show blocked elements again
+  </message>
+  <message name="IDS_SHIELDS_SETTINGS" desc="Button that opens the settings of Shields.">
+    Shields settings
+  </message>
+  <message name="IDS_SHIELDS_DEFAULTS" desc="Heading above the settings for sites without their own.">
+    Defaults
+  </message>
+  <message name="IDS_SHIELDS_DEFAULTS_HINT" desc="Explanation above the default settings.">
+    You can change these for a single site with the shield in the address bar.
+  </message>
+  <message name="IDS_SHIELDS_PRIVACY" desc="Heading above smaller privacy settings.">
+    More protection
+  </message>
+  <message name="IDS_SHIELDS_REDUCE_LANGUAGE" desc="Label of a toggle. Sites only learn the first language.">
+    Hide my language preferences
+  </message>
+  <message name="IDS_SHIELDS_REDUCE_LANGUAGE_HINT" desc="Explanation of the language toggle.">
+    Sites only learn your first language.
+  </message>
+  <message name="IDS_SHIELDS_DE_AMP" desc="Label of a toggle.">
+    Skip AMP pages
+  </message>
+  <message name="IDS_SHIELDS_DE_AMP_HINT" desc="Explanation of the AMP toggle.">
+    Opens the page of the publisher instead of the copy that AMP servers deliver.
+  </message>
+  <message name="IDS_SHIELDS_DEBOUNCE" desc="Label of a toggle.">
+    Skip tracking redirects
+  </message>
+  <message name="IDS_SHIELDS_DEBOUNCE_HINT" desc="Explanation of the redirect toggle.">
+    Links that go through a known tracker open the target directly.
+  </message>
+  <message name="IDS_SHIELDS_SOCIAL" desc="Heading above the toggles for social media.">
+    Embedded posts
+  </message>
+  <message name="IDS_SHIELDS_FACEBOOK" desc="Label of a toggle.">
+    Allow Facebook logins and embedded posts
+  </message>
+  <message name="IDS_SHIELDS_TWITTER" desc="Label of a toggle.">
+    Allow embedded X posts
+  </message>
+  <message name="IDS_SHIELDS_LINKEDIN" desc="Label of a toggle.">
+    Allow embedded LinkedIn posts
+  </message>
+  <message name="IDS_SHIELDS_INTERFACE" desc="Heading above the settings for the look.">
+    Interface
+  </message>
+  <message name="IDS_SHIELDS_SHOW_COUNT" desc="Label of a toggle.">
+    Show the number of blocked requests in the address bar
+  </message>
+  <message name="IDS_SHIELDS_PICK_IN_PRIVATE" desc="Label of a toggle.">
+    Allow blocking elements in incognito windows
+  </message>
+  <message name="IDS_SHIELDS_PICK_IN_PRIVATE_HINT" desc="Explanation of a toggle.">
+    The filters are kept after the window is closed.
+  </message>
+  <message name="IDS_SHIELDS_LISTS" desc="Heading of the page with filter lists.">
+    Filter lists
+  </message>
+  <message name="IDS_SHIELDS_LISTS_HINT" desc="Explanation above the filter lists.">
+    The standard lists are always on. More lists block more, but can slow down pages or break them.
+  </message>
+  <message name="IDS_SHIELDS_LISTS_UPDATE" desc="Button that downloads the filter lists again.">
+    Update now
+  </message>
+  <message name="IDS_SHIELDS_LISTS_UPDATING" desc="Shown while the filter lists are downloaded.">
+    Updating…
+  </message>
+  <message name="IDS_SHIELDS_LISTS_UPDATED" desc="Shown after the filter lists were downloaded.">
+    Lists are up to date
+  </message>
+  <message name="IDS_SHIELDS_LISTS_FAILED" desc="Shown if a filter list could not be downloaded.">
+    Some lists couldn't be downloaded
+  </message>
+  <message name="IDS_SHIELDS_LISTS_SEARCH" desc="Placeholder of the search field for filter lists.">
+    Search lists
+  </message>
+  <message name="IDS_SHIELDS_SUBSCRIPTIONS" desc="Heading above the lists the user added.">
+    Your lists
+  </message>
+  <message name="IDS_SHIELDS_SUBSCRIPTION_ADD" desc="Button that adds a filter list.">
+    Add
+  </message>
+  <message name="IDS_SHIELDS_SUBSCRIPTION_URL" desc="Placeholder of the field for the address of a filter list.">
+    Address of a list (https://…)
+  </message>
+  <message name="IDS_SHIELDS_SUBSCRIPTION_INVALID" desc="Error if the address of a filter list is wrong.">
+    Enter an address that starts with https://
+  </message>
+  <message name="IDS_SHIELDS_SUBSCRIPTION_FAILED" desc="Shown if a list the user added could not be downloaded.">
+    Download failed
+  </message>
+  <message name="IDS_SHIELDS_SUBSCRIPTION_PENDING" desc="Shown if a list the user added was never downloaded.">
+    Not downloaded yet
+  </message>
+  <message name="IDS_SHIELDS_REFRESH" desc="Button that downloads one filter list again.">
+    Update
+  </message>
+  <message name="IDS_SHIELDS_REMOVE" desc="Button that removes a filter list or a scriptlet.">
+    Remove
+  </message>
+  <message name="IDS_SHIELDS_CUSTOM_FILTERS" desc="Heading above the field for filters.">
+    Your filters
+  </message>
+  <message name="IDS_SHIELDS_CUSTOM_FILTERS_HINT" desc="Explanation of the field for filters.">
+    One filter per line, in the syntax of Adblock Plus and uBlock Origin.
+  </message>
+  <message name="IDS_SHIELDS_SAVE" desc="Button that saves filters or a scriptlet.">
+    Save
+  </message>
+  <message name="IDS_SHIELDS_SAVED" desc="Shown after saving.">
+    Saved
+  </message>
+  <message name="IDS_SHIELDS_SAVE_FAILED" desc="Shown if saving failed.">
+    Couldn't save
+  </message>
+  <message name="IDS_SHIELDS_DEVELOPER" desc="Label of a toggle. Allows scriptlets.">
+    Developer mode
+  </message>
+  <message name="IDS_SHIELDS_DEVELOPER_HINT" desc="Explanation of the developer mode.">
+    Lets your filters run your own scripts on pages. Never add code that you don't understand.
+  </message>
+  <message name="IDS_SHIELDS_SCRIPTLETS" desc="Heading above the scriptlets of the user.">
+    Your scriptlets
+  </message>
+  <message name="IDS_SHIELDS_SCRIPTLET_NAME" desc="Placeholder of the field for the name of a scriptlet.">
+    Name, for example user-example.js
+  </message>
+  <message name="IDS_SHIELDS_SCRIPTLET_CODE" desc="Label of the field for the code of a scriptlet.">
+    Code
+  </message>
+  <message name="IDS_SHIELDS_SCRIPTLET_INVALID" desc="Error if the name of a scriptlet is wrong.">
+    The name has to start with user- and end with .js
+  </message>
+  <message name="IDS_SHIELDS_BUTTON_TOOLTIP" desc="Tooltip of the Shields button in the address bar.">
+    {COUNT, plural,
+      =0 {Shields is on}
+      =1 {Shields is on, 1 request blocked}
+      other {Shields is on, # requests blocked}}
+  </message>
+  <message name="IDS_SHIELDS_BUTTON_TOOLTIP_OFF" desc="Tooltip of the Shields button in the address bar if Shields is off.">
+    Shields is off for this site
+  </message>
+  <message name="IDS_SHIELDS_SETTINGS_LINK_DESCRIPTION" desc="Description of the link to the settings of Shields.">
+    Ads, trackers, cookies, fingerprinting and filter lists
+  </message>
 </grit-part>

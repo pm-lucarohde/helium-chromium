@@ -13,6 +13,9 @@
 #include "brave/components/brave_shields/core/common/pref_names.h"
 #include "brave/components/constants/pref_names.h"
 #include "chrome/browser/browser_process.h"
+#include "brave/components/de_amp/common/pref_names.h"
+#include "brave/components/debounce/core/browser/debounce_service.h"
+#include "brave/components/query_filter/common/pref_names.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_selections.h"
@@ -77,4 +80,8 @@ void BraveShieldsSettingsServiceFactory::RegisterProfilePrefs(
       brave_shields::prefs::kAdBlockOnlyModePromptDismissed, false);
   registry->RegisterBooleanPref(
       brave_shields::prefs::kShredBrowsingHistoryEnabled, false);
+  registry->RegisterBooleanPref(
+      query_filter::kTrackingQueryParametersFilteringEnabled, true);
+  de_amp::RegisterProfilePrefs(registry);
+  debounce::DebounceService::RegisterProfilePrefs(registry);
 }

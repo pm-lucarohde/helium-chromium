@@ -22,6 +22,7 @@ constexpr char kSource[] =
 constexpr const char* kFiles[] = {
     "debounce.json",
     "https-upgrade-exceptions-list.txt",
+    "query-filter.json",
     "webcompat-exceptions.json",
 };
 

@@ -623,18 +623,11 @@ bool CosmeticFiltersJSHandler::ProcessURL(
   auto* content_settings = GetWebContentSettingsClient(render_frame_);
   CHECK(content_settings);
 
-  const bool force_cosmetic_filtering =
-      render_frame_->GetBlinkPreferences().force_cosmetic_filtering;
-  const bool page_in_reader_mode =
-      render_frame_->GetBlinkPreferences().page_in_reader_mode;
-  if (page_in_reader_mode ||
-      (!force_cosmetic_filtering &&
-       !content_settings->IsCosmeticFilteringEnabled())) {
+  if (!content_settings->IsCosmeticFilteringEnabled()) {
     return false;
   }
 
   enabled_1st_party_cf_ =
-      force_cosmetic_filtering ||
       render_frame_->GetWebFrame()->IsCrossOriginToOutermostMainFrame() ||
       content_settings->IsFirstPartyCosmeticFilteringEnabled() ||
       net::registry_controlled_domains::SameDomainOrHost(

@@ -8,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "chrome/browser/chrome_content_browser_client.h"
 
@@ -26,6 +27,28 @@ class ShieldsContentBrowserClient : public ChromeContentBrowserClient {
   void RegisterAssociatedInterfaceBindersForRenderFrameHost(
       content::RenderFrameHost& render_frame_host,
       blink::AssociatedInterfaceRegistry& associated_registry) override;
+  void RegisterBrowserInterfaceBindersForFrame(
+      content::RenderFrameHost* render_frame_host,
+      mojo::BinderMapWithContext<content::RenderFrameHost*>* map) override;
+  std::vector<std::unique_ptr<blink::URLLoaderThrottle>>
+  CreateURLLoaderThrottles(
+      const network::ResourceRequest& request,
+      content::BrowserContext* browser_context,
+      const content::WebContents::Getter& wc_getter,
+      content::NavigationUIData* navigation_ui_data,
+      content::FrameTreeNodeId frame_tree_node_id,
+      std::optional<int64_t> navigation_id) override;
+  void MaybeHideReferrer(content::BrowserContext* browser_context,
+                         const GURL& request_url,
+                         const GURL& document_url,
+                         blink::mojom::ReferrerPtr* referrer) override;
+  std::optional<base::UnguessableToken> GetEphemeralStorageToken(
+      content::RenderFrameHost* render_frame_host,
+      const url::Origin& origin) override;
+  brave_shields::mojom::ShieldsSettingsPtr WorkerGetBraveShieldSettings(
+      const GURL& url,
+      content::BrowserContext* browser_context,
+      const content::StoragePartitionConfig* storage_partition_config) override;
   void CreateThrottlesForNavigation(
       content::NavigationThrottleRegistry& registry) override;
   void WillCreateURLLoaderFactory(

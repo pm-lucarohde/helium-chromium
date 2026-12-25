@@ -1,0 +1,100 @@
+// Copyright 2026 The Helium Authors
+// You can use, redistribute, and/or modify this source code under
+// the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+#include "brave/browser/ui/webui/shields/shields_ui_strings.h"
+
+#include "components/strings/grit/components_strings.h"
+#include "content/public/browser/web_ui_data_source.h"
+#include "ui/base/webui/web_ui_util.h"
+
+namespace shields_ui {
+
+void AddStrings(content::WebUIDataSource* source) {
+  static constexpr webui::LocalizedString kStrings[] = {
+      {"title", IDS_SHIELDS_TITLE},
+      {"up", IDS_SHIELDS_PANEL_ON},
+      {"down", IDS_SHIELDS_PANEL_OFF},
+      {"managed", IDS_SHIELDS_MANAGED},
+      {"offHint", IDS_SHIELDS_PANEL_OFF_HINT},
+      {"breakHint", IDS_SHIELDS_PANEL_BREAK_HINT},
+      {"noSite", IDS_SHIELDS_PANEL_NO_SITE},
+      {"blocked", IDS_SHIELDS_PANEL_BLOCKED},
+      {"advanced", IDS_SHIELDS_PANEL_ADVANCED},
+      {"trackers", IDS_SHIELDS_TRACKERS},
+      {"trackersAggressive", IDS_SHIELDS_TRACKERS_AGGRESSIVE},
+      {"trackersStandard", IDS_SHIELDS_TRACKERS_STANDARD},
+      {"trackersAllow", IDS_SHIELDS_TRACKERS_ALLOW},
+      {"trackersHint", IDS_SHIELDS_TRACKERS_HINT},
+      {"https", IDS_SHIELDS_HTTPS},
+      {"httpsStrict", IDS_SHIELDS_HTTPS_STRICT},
+      {"httpsStandard", IDS_SHIELDS_HTTPS_STANDARD},
+      {"httpsDisabled", IDS_SHIELDS_HTTPS_DISABLED},
+      {"cookies", IDS_SHIELDS_COOKIES},
+      {"cookiesCrossSite", IDS_SHIELDS_COOKIES_CROSS_SITE},
+      {"cookiesAll", IDS_SHIELDS_COOKIES_ALL},
+      {"cookiesAllow", IDS_SHIELDS_COOKIES_ALLOW},
+      {"fingerprinting", IDS_SHIELDS_FINGERPRINTING},
+      {"fingerprintingHint", IDS_SHIELDS_FINGERPRINTING_HINT},
+      {"scripts", IDS_SHIELDS_SCRIPTS},
+      {"scriptsHint", IDS_SHIELDS_SCRIPTS_HINT},
+      {"scriptsOverridden", IDS_SHIELDS_SCRIPTS_OVERRIDDEN},
+      {"forget", IDS_SHIELDS_FORGET},
+      {"forgetHint", IDS_SHIELDS_FORGET_HINT},
+      {"exceptions", IDS_SHIELDS_EXCEPTIONS},
+      {"blockedRequests", IDS_SHIELDS_BLOCKED_REQUESTS},
+      {"blockedScripts", IDS_SHIELDS_BLOCKED_SCRIPTS},
+      {"allowedScripts", IDS_SHIELDS_ALLOWED_SCRIPTS},
+      {"allowOnce", IDS_SHIELDS_ALLOW_ONCE},
+      {"blockAgain", IDS_SHIELDS_BLOCK_AGAIN},
+      {"pick", IDS_SHIELDS_PICK_ELEMENT},
+      {"showElements", IDS_SHIELDS_SHOW_ELEMENTS},
+      {"settings", IDS_SHIELDS_SETTINGS},
+      {"defaults", IDS_SHIELDS_DEFAULTS},
+      {"defaultsHint", IDS_SHIELDS_DEFAULTS_HINT},
+      {"privacy", IDS_SHIELDS_PRIVACY},
+      {"reduceLanguage", IDS_SHIELDS_REDUCE_LANGUAGE},
+      {"reduceLanguageHint", IDS_SHIELDS_REDUCE_LANGUAGE_HINT},
+      {"deAmp", IDS_SHIELDS_DE_AMP},
+      {"deAmpHint", IDS_SHIELDS_DE_AMP_HINT},
+      {"debounce", IDS_SHIELDS_DEBOUNCE},
+      {"debounceHint", IDS_SHIELDS_DEBOUNCE_HINT},
+      {"social", IDS_SHIELDS_SOCIAL},
+      {"facebook", IDS_SHIELDS_FACEBOOK},
+      {"twitter", IDS_SHIELDS_TWITTER},
+      {"linkedin", IDS_SHIELDS_LINKEDIN},
+      {"interface", IDS_SHIELDS_INTERFACE},
+      {"count", IDS_SHIELDS_SHOW_COUNT},
+      {"pickPrivate", IDS_SHIELDS_PICK_IN_PRIVATE},
+      {"pickPrivateHint", IDS_SHIELDS_PICK_IN_PRIVATE_HINT},
+      {"lists", IDS_SHIELDS_LISTS},
+      {"listsHint", IDS_SHIELDS_LISTS_HINT},
+      {"listsUpdate", IDS_SHIELDS_LISTS_UPDATE},
+      {"listsUpdating", IDS_SHIELDS_LISTS_UPDATING},
+      {"listsUpdated", IDS_SHIELDS_LISTS_UPDATED},
+      {"listsFailed", IDS_SHIELDS_LISTS_FAILED},
+      {"listsSearch", IDS_SHIELDS_LISTS_SEARCH},
+      {"subscriptions", IDS_SHIELDS_SUBSCRIPTIONS},
+      {"subscriptionAdd", IDS_SHIELDS_SUBSCRIPTION_ADD},
+      {"subscriptionUrl", IDS_SHIELDS_SUBSCRIPTION_URL},
+      {"subscriptionInvalid", IDS_SHIELDS_SUBSCRIPTION_INVALID},
+      {"subscriptionFailed", IDS_SHIELDS_SUBSCRIPTION_FAILED},
+      {"subscriptionPending", IDS_SHIELDS_SUBSCRIPTION_PENDING},
+      {"refresh", IDS_SHIELDS_REFRESH},
+      {"remove", IDS_SHIELDS_REMOVE},
+      {"custom", IDS_SHIELDS_CUSTOM_FILTERS},
+      {"customHint", IDS_SHIELDS_CUSTOM_FILTERS_HINT},
+      {"save", IDS_SHIELDS_SAVE},
+      {"saved", IDS_SHIELDS_SAVED},
+      {"saveFailed", IDS_SHIELDS_SAVE_FAILED},
+      {"developer", IDS_SHIELDS_DEVELOPER},
+      {"developerHint", IDS_SHIELDS_DEVELOPER_HINT},
+      {"scriptlets", IDS_SHIELDS_SCRIPTLETS},
+      {"scriptletName", IDS_SHIELDS_SCRIPTLET_NAME},
+      {"scriptletCode", IDS_SHIELDS_SCRIPTLET_CODE},
+      {"scriptletInvalid", IDS_SHIELDS_SCRIPTLET_INVALID},
+  };
+  source->AddLocalizedStrings(kStrings);
+}
+
+}  // namespace shields_ui

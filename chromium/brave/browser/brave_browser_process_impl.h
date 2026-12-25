@@ -9,6 +9,10 @@
 
 #include "brave/browser/brave_browser_process.h"
 
+namespace query_filter {
+class QueryFilterLoader;
+}  // namespace query_filter
+
 class BraveBrowserProcessImpl : public BraveBrowserProcess {
  public:
   BraveBrowserProcessImpl();
@@ -35,6 +39,7 @@ class BraveBrowserProcessImpl : public BraveBrowserProcess {
       debounce_component_installer_;
   std::unique_ptr<https_upgrade_exceptions::HttpsUpgradeExceptionsService>
       https_upgrade_exceptions_service_;
+  std::unique_ptr<query_filter::QueryFilterLoader> query_filter_loader_;
   std::unique_ptr<brave_shields::AdBlockService> ad_block_service_;
 };
 

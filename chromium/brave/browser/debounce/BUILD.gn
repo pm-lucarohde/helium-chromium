@@ -1,0 +1,14 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+import("//brave/browser/debounce/sources.gni")
+
+source_set("debounce") {
+  sources = brave_browser_debounce_sources
+  deps = brave_browser_debounce_deps + [
+           "//brave/browser:browser_process",
+           "//chrome/browser/profiles:profile",
+           "//components/keyed_service/core",
+         ]
+}

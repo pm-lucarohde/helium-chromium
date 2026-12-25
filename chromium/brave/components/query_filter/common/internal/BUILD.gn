@@ -15,7 +15,7 @@ static_library("internal") {
   ]
 
   deps = [
-    "//brave/components/brave_component_updater/browser:public",
+    "//brave/components/brave_component_updater/browser",
     "//brave/components/query_filter/common",
     "//components/url_pattern_index",
     "//url",

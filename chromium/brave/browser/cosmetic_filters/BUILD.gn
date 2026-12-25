@@ -1,0 +1,29 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+import("//brave/browser/cosmetic_filters/sources.gni")
+
+source_set("content_picker") {
+  sources = [ "content_picker.h" ]
+}
+
+source_set("cosmetic_filters") {
+  sources = brave_browser_cosmetic_filters_sources
+  deps = brave_browser_cosmetic_filters_deps + [
+           "//brave/browser:browser_process",
+           ":content_picker",
+           "//brave/browser/brave_shields",
+           "//brave/browser/ui/webui/shields:constants",
+           "//brave/components/brave_shields/content/browser",
+           "//brave/components/brave_shields/core/common",
+           "//chrome/browser/profiles:profile",
+           "//chrome/browser/ui:singleton_tabs",
+           "//chrome/browser/ui/tabs:tab_strip",
+           "//components/strings:components_strings_grit",
+           "//components/tabs:public",
+           "//content/public/browser",
+           "//ui/base",
+           "//ui/color",
+         ]
+}

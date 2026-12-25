@@ -15,6 +15,7 @@
 #include "base/memory/weak_ptr.h"
 #include "brave/browser/net/brave_ad_block_csp_network_delegate_helper.h"
 #include "brave/browser/net/brave_ad_block_tp_network_delegate_helper.h"
+#include "brave/browser/net/brave_site_hacks_network_delegate_helper.h"
 #include "brave/browser/net/brave_stp_util.h"
 #include "brave/browser/net/url_context.h"
 #include "brave/components/brave_shields/core/common/features.h"
@@ -51,6 +52,11 @@ BraveRequestHandlerImpl<T>::~BraveRequestHandlerImpl() = default;
 
 template <template <typename> class T>
 void BraveRequestHandlerImpl<T>::SetupCallbacks() {
+  before_url_request_callbacks_.push_back(
+      base::BindRepeating(brave::OnBeforeURLRequest_SiteHacksWork<T>));
+  before_start_transaction_callbacks_.push_back(
+      base::BindRepeating(brave::OnBeforeStartTransaction_SiteHacksWork<T>));
+
   before_url_request_callbacks_.push_back(
       base::BindRepeating(brave::OnBeforeURLRequest_AdBlockTPPreWork<T>));
 

@@ -8,6 +8,8 @@
 #include "brave/browser/brave_shields/ad_block_pref_service_factory.h"
 #include "brave/browser/brave_shields/brave_shields_settings_service_factory.h"
 #include "brave/browser/brave_shields/filter_list_service_factory.h"
+#include "brave/browser/debounce/debounce_service_factory.h"
+#include "brave/browser/ephemeral_storage/ephemeral_storage_service_factory.h"
 
 ShieldsMainExtraParts::ShieldsMainExtraParts() = default;
 ShieldsMainExtraParts::~ShieldsMainExtraParts() = default;
@@ -19,6 +21,8 @@ void ShieldsMainExtraParts::PreCreateThreads() {
   BraveShieldsSettingsServiceFactory::GetInstance();
   brave_shields::AdBlockPrefServiceFactory::GetInstance();
   brave_shields::FilterListServiceFactory::GetInstance();
+  debounce::DebounceServiceFactory::GetInstance();
+  EphemeralStorageServiceFactory::GetInstance();
 }
 
 void ShieldsMainExtraParts::PostProfileInit(Profile* profile,

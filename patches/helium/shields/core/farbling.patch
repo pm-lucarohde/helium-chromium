@@ -1,0 +1,629 @@
+--- a/third_party/blink/common/features.cc
++++ b/third_party/blink/common/features.cc
+@@ -53,19 +53,20 @@ const base::FeatureParam<std::string> kS
+ BASE_FEATURE(kAdHighlightLabel, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Helium Noise; required for fingerprinting protection features.
++// Off, because Shields does the same in its own way.
+ BASE_FEATURE(kHeliumNoise,
+-             base::FEATURE_ENABLED_BY_DEFAULT);
++             base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Canvas noise for fingerprinting protection.
+ BASE_FEATURE(kHeliumNoiseCanvas,
+-             base::FEATURE_ENABLED_BY_DEFAULT);
++             base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Audio Context jitter for fingerprinting protection.
+ BASE_FEATURE(kHeliumNoiseAudio,
+-             base::FEATURE_ENABLED_BY_DEFAULT);
++             base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // navigator.hardwareConcurrency noising for fingerprint protection.
+-BASE_FEATURE(kHeliumNoiseCpuCores, base::FEATURE_ENABLED_BY_DEFAULT);
++BASE_FEATURE(kHeliumNoiseCpuCores, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Controls whether to include information about the page's open popup in
+ // AIPageContent.
+--- a/third_party/blink/renderer/core/BUILD.gn
++++ b/third_party/blink/renderer/core/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//brave/third_party/blink/renderer/shields.gni")
+ import("//build/buildflag_header.gni")
+ import("//build/config/arm.gni")
+ import("//build/config/compiler/compiler.gni")
+@@ -265,6 +266,7 @@ component("core") {
+     "core_initializer.cc",
+     "core_initializer.h",
+   ]
++  sources += shields_blink_core_sources
+ 
+   sources += blink_core_sources_bindings
+ 
+@@ -400,6 +402,7 @@ component("core") {
+     "//url",
+     "//v8",
+   ]
++  public_deps += [ "//brave/third_party/blink/renderer" ]
+ 
+   if (is_mac) {
+     public_deps += [ "//ui/gfx" ]
+@@ -452,6 +455,7 @@ component("core") {
+     "//ui/gfx/geometry:geometry_skia",
+     "//ui/strings",
+   ]
++  deps += shields_blink_core_deps
+ 
+   if (is_mac) {
+     deps += [ "//ui/base/mojom" ]
+--- a/third_party/blink/renderer/core/frame/local_dom_window.cc
++++ b/third_party/blink/renderer/core/frame/local_dom_window.cc
+@@ -499,6 +499,7 @@ bool LocalDOMWindow::CanExecuteScripts(
+     return false;
+   }
+   bool script_enabled = GetFrame()->ScriptEnabled();
++  BRAVE_LOCAL_DOM_WINDOW_CAN_EXECUTE_SCRIPTS
+   if (!script_enabled && reason == kAboutToExecuteScript) {
+     WebContentSettingsClient* settings_client =
+         GetFrame()->GetContentSettingsClient();
+--- a/third_party/blink/renderer/core/frame/navigator_device_memory.idl
++++ b/third_party/blink/renderer/core/frame/navigator_device_memory.idl
+@@ -5,6 +5,6 @@
+ // https://github.com/w3c/device-memory#the-web-exposed-api
+ 
+ interface mixin NavigatorDeviceMemory {
+-    [MeasureAs=NavigatorDeviceMemory,SecureContext]
++    [CallWith=ScriptState,MeasureAs=NavigatorDeviceMemory,SecureContext]
+     readonly attribute float deviceMemory;
+ };
+--- a/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc
++++ b/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc
+@@ -223,6 +223,7 @@ CanvasAsyncBlobCreator::CanvasAsyncBlobC
+         src_data_.reset(info, src_data_.addr(), src_data_.rowBytes());
+       }
+     }
++    BRAVE_CANVAS_ASYNC_BLOB_CREATOR
+   }
+ 
+   idle_task_status_ = kIdleTaskNotSupported;
+--- a/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc
++++ b/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc
+@@ -1491,6 +1491,7 @@ String HTMLCanvasElement::ToDataURLInter
+     if (!data_buffer)
+       return String("data:,");
+ 
++    BRAVE_TO_DATA_URL_INTERNAL
+     String data_url = data_buffer->ToDataURL(encoding_mime_type, quality);
+     base::TimeDelta elapsed_time = base::TimeTicks::Now() - start_time;
+     float sqrt_pixels =
+--- a/third_party/blink/renderer/core/html/canvas/html_canvas_element.h
++++ b/third_party/blink/renderer/core/html/canvas/html_canvas_element.h
+@@ -407,12 +407,21 @@ class CORE_EXPORT HTMLCanvasElement fina
+     return hit_testable_descendants_;
+   }
+ 
++  String toDataURL(ScriptState* script_state, const String& mime_type,
++                   const ScriptValue& quality_argument,
++                   ExceptionState& exception_state) const;
++  String toDataURL(ScriptState* script_state, const String& mime_type,
++                   ExceptionState& exception_state) const {
++    return toDataURL(script_state, mime_type, ScriptValue(), exception_state);
++  }
++
+  protected:
+   void DidMoveToNewDocument(Document& old_document) override;
+   void DidRecalcStyle(const StyleRecalcChange change) override;
+   void RemovedFrom(ContainerNode& insertion_point) override;
+ 
+  private:
++  mutable UntracedMember<ExecutionContext> scoped_execution_context_;
+   // Notifies the `cc::LayerTreeHost` that a canvas frame was dispatched
+   // directly (bypassing the main-thread commit).
+   void NotifyOutOfBandFrame();
+--- a/third_party/blink/renderer/core/html/canvas/html_canvas_element.idl
++++ b/third_party/blink/renderer/core/html/canvas/html_canvas_element.idl
+@@ -50,7 +50,7 @@
+     [RuntimeEnabled=CanvasDrawElement, RaisesException] void updateElementGeometry((Element or ElementImage) element, optional UpdateElementGeometryOptions options = {});
+     [RuntimeEnabled=CanvasDrawElement, RaisesException] void clearElementGeometry((Element or ElementImage) element);
+ 
+-    [MeasureAs=CanvasToDataURL, RaisesException] DOMString toDataURL(optional DOMString type = "image/png", optional any quality);
++    [CallWith=ScriptState, MeasureAs=CanvasToDataURL, RaisesException] DOMString toDataURL(optional DOMString type = "image/png", optional any quality);
+ 
+     [MeasureAs=CanvasToBlob, RaisesException] void toBlob(BlobCallback _callback, optional DOMString type = "image/png", optional any quality);
+ 
+--- a/third_party/blink/renderer/core/loader/frame_fetch_context.cc
++++ b/third_party/blink/renderer/core/loader/frame_fetch_context.cc
+@@ -640,6 +640,7 @@ void FrameFetchContext::AddClientHintsIf
+ 
+   // Check if |url| is allowed to run JavaScript. If not, client hints are not
+   // attached to the requests that initiate on the render side.
++  BRAVE_FRAME_FETCH_CONTEXT_ADD_CLIENT_HINTS_IF_NECESSARY
+   if (!GetFrame()->ScriptEnabled()) {
+     return;
+   }
+--- a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
++++ b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
+@@ -1362,6 +1362,7 @@ ImageData* BaseRenderingContext2D::getIm
+ perfetto::EventContext GetEventContext();
+ 
+ ImageData* BaseRenderingContext2D::getImageDataInternal(
++    BRAVE_GET_IMAGE_DATA_PARAMS
+     int sx,
+     int sy,
+     int sw,
+@@ -1525,6 +1526,7 @@ ImageData* BaseRenderingContext2D::getIm
+                                                image_data, sx, sy);
+     }
+   }
++  BRAVE_GET_IMAGE_DATA
+ 
+   return image_data;
+ }
+@@ -2287,6 +2289,7 @@ ShapedText* BaseRenderingContext2D::shap
+       return MakeGarbageCollected<ShapedText>();
+     }
+ 
++    BRAVE_BASE_RENDERING_CONTEXT_2D_MEASURE_TEXT
+     canvas->GetDocument().UpdateStyleAndLayoutTreeForElement(
+         canvas, DocumentUpdateReason::kCanvas);
+   }
+--- a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.idl
++++ b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.idl
+@@ -30,8 +30,8 @@ interface mixin BaseRenderingContext2D {
+     [RaisesException] ImageData createImageData(ImageData imagedata);
+     [RaisesException] ImageData createImageData([EnforceRange] long sw, [EnforceRange] long sh);
+     [RaisesException] ImageData createImageData([EnforceRange] long sw, [EnforceRange] long sh, ImageDataSettings imageDataSettings);
+-    [MeasureAs=Canvas2DGetImageData, RaisesException] ImageData getImageData([EnforceRange] long sx, [EnforceRange] long sy, [EnforceRange] long sw, [EnforceRange] long sh);
+-    [MeasureAs=Canvas2DGetImageData, RaisesException] ImageData getImageData([EnforceRange] long sx, [EnforceRange] long sy, [EnforceRange] long sw, [EnforceRange] long sh, ImageDataSettings imageDataSettings);
++    [CallWith=ScriptState, MeasureAs=Canvas2DGetImageData, RaisesException] ImageData getImageData([EnforceRange] long sx, [EnforceRange] long sy, [EnforceRange] long sw, [EnforceRange] long sh);
++    [CallWith=ScriptState, MeasureAs=Canvas2DGetImageData, RaisesException] ImageData getImageData([EnforceRange] long sx, [EnforceRange] long sy, [EnforceRange] long sw, [EnforceRange] long sh, ImageDataSettings imageDataSettings);
+     [NoAllocDirectCall, RaisesException] void putImageData(ImageData imagedata, [EnforceRange] long dx, [EnforceRange] long dy);
+     [NoAllocDirectCall, RaisesException] void putImageData(ImageData imagedata, [EnforceRange] long dx, [EnforceRange] long dy, [EnforceRange] long dirtyX, [EnforceRange] long dirtyY, [EnforceRange] long dirtyWidth, [EnforceRange] long dirtyHeight);
+ 
+--- a/third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.idl
++++ b/third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.idl
+@@ -67,10 +67,10 @@ interface mixin Canvas2DRecorderContext
+ 
+     void clip(optional CanvasFillRule winding);
+     void clip(Path2D path, optional CanvasFillRule winding);
+-    [MeasureAs=Canvas2DIsPointInPath] boolean isPointInPath(unrestricted double x, unrestricted double y, optional CanvasFillRule winding);
+-    [MeasureAs=Canvas2DIsPointInPath] boolean isPointInPath(Path2D path, unrestricted double x, unrestricted double y, optional CanvasFillRule winding);
+-    [MeasureAs=Canvas2DIsPointInStroke] boolean isPointInStroke(unrestricted double x, unrestricted double y);
+-    [MeasureAs=Canvas2DIsPointInStroke] boolean isPointInStroke(Path2D path, unrestricted double x, unrestricted double y);
++    [CallWith=ScriptState, MeasureAs=Canvas2DIsPointInPath] boolean isPointInPath(unrestricted double x, unrestricted double y, optional CanvasFillRule winding);
++    [CallWith=ScriptState, MeasureAs=Canvas2DIsPointInPath] boolean isPointInPath(Path2D path, unrestricted double x, unrestricted double y, optional CanvasFillRule winding);
++    [CallWith=ScriptState, MeasureAs=Canvas2DIsPointInStroke] boolean isPointInStroke(unrestricted double x, unrestricted double y);
++    [CallWith=ScriptState, MeasureAs=Canvas2DIsPointInStroke] boolean isPointInStroke(Path2D path, unrestricted double x, unrestricted double y);
+ 
+     // drawing images
+     [RaisesException] void drawImage(CanvasImageSource image, unrestricted double x, unrestricted double y);
+--- a/third_party/blink/renderer/modules/mediastream/media_devices.cc
++++ b/third_party/blink/renderer/modules/mediastream/media_devices.cc
+@@ -1495,6 +1495,7 @@ void MediaDevices::DevicesEnumerated(
+     }
+   }
+ 
++  BRAVE_MEDIA_DEVICES_DEVICES_ENUMERATED
+   ReportCompletedEnumerateDevices(result_contains_nonempty_input_device_ids);
+   result_tracker->Resolve(media_devices);
+   tracer->End();
+--- a/third_party/blink/renderer/modules/plugins/dom_plugin_array.cc
++++ b/third_party/blink/renderer/modules/plugins/dom_plugin_array.cc
+@@ -64,6 +64,7 @@ DOMPluginArray::DOMPluginArray(LocalDOMW
+     for (auto name : plugins) {
+       dom_plugins_.push_back(MakeFakePlugin(name, window));
+     }
++    BRAVE_DOM_PLUGINS_UPDATE_PLUGIN_DATA__FARBLE_PLUGIN_DATA
+   }
+ }
+ 
+--- a/third_party/blink/renderer/modules/webaudio/analyser_handler.cc
++++ b/third_party/blink/renderer/modules/webaudio/analyser_handler.cc
+@@ -25,6 +25,7 @@ constexpr unsigned kDefaultNumberOfOutpu
+ 
+ AnalyserHandler::AnalyserHandler(AudioNode& node, float sample_rate)
+     : AudioHandler(NodeType::kNodeTypeAnalyser, node, sample_rate) {
++  BRAVE_ANALYSERHANDLER_CONSTRUCTOR
+   AddInput();
+   channel_count_ = kDefaultNumberOfInputChannels;
+   AddOutput(kDefaultNumberOfOutputChannels);
+--- a/third_party/blink/renderer/modules/webaudio/audio_buffer.cc
++++ b/third_party/blink/renderer/modules/webaudio/audio_buffer.cc
+@@ -221,6 +221,7 @@ void AudioBuffer::JitterAudioData(Execut
+ }
+ 
+ NotShared<DOMFloat32Array> AudioBuffer::getChannelData(
++    ScriptState* script_state,
+     unsigned channel_index,
+     ExceptionState& exception_state) {
+   if (channel_index >= channels_.size()) {
+@@ -231,6 +232,7 @@ NotShared<DOMFloat32Array> AudioBuffer::
+     return NotShared<DOMFloat32Array>(nullptr);
+   }
+ 
++  BRAVE_AUDIOBUFFER_GETCHANNELDATA
+   return getChannelData(channel_index);
+ }
+ 
+@@ -242,13 +244,15 @@ NotShared<DOMFloat32Array> AudioBuffer::
+   return NotShared<DOMFloat32Array>(channels_[channel_index].Get());
+ }
+ 
+-void AudioBuffer::copyFromChannel(NotShared<DOMFloat32Array> destination,
++void AudioBuffer::copyFromChannel(ScriptState* script_state,
++                                  NotShared<DOMFloat32Array> destination,
+                                   int32_t channel_number,
+                                   ExceptionState& exception_state) {
+-  return copyFromChannel(destination, channel_number, 0, exception_state);
++  return copyFromChannel(script_state, destination, channel_number, 0, exception_state);
+ }
+ 
+-void AudioBuffer::copyFromChannel(NotShared<DOMFloat32Array> destination,
++void AudioBuffer::copyFromChannel(ScriptState* script_state,
++                                  NotShared<DOMFloat32Array> destination,
+                                   int32_t channel_number,
+                                   size_t buffer_offset,
+                                   ExceptionState& exception_state) {
+@@ -285,6 +289,7 @@ void AudioBuffer::copyFromChannel(NotSha
+   DCHECK(dst.data());
+ 
+   dst.first(count).copy_from(src.subspan(buffer_offset, count));
++  BRAVE_AUDIOBUFFER_COPYFROMCHANNEL
+ }
+ 
+ void AudioBuffer::copyToChannel(NotShared<DOMFloat32Array> source,
+--- a/third_party/blink/renderer/modules/webaudio/audio_buffer.h
++++ b/third_party/blink/renderer/modules/webaudio/audio_buffer.h
+@@ -45,6 +45,7 @@ class AudioBufferOptions;
+ class ExecutionContext;
+ class ExceptionState;
+ class SharedAudioBuffer;
++class ScriptState;
+ 
+ class MODULES_EXPORT AudioBuffer final : public ScriptWrappable {
+   DEFINE_WRAPPERTYPEINFO();
+@@ -90,13 +91,16 @@ class MODULES_EXPORT AudioBuffer final :
+ 
+   // Channel data access
+   unsigned numberOfChannels() const { return channels_.size(); }
+-  NotShared<DOMFloat32Array> getChannelData(unsigned channel_index,
++  NotShared<DOMFloat32Array> getChannelData(ScriptState*,
++                                            unsigned channel_index,
+                                             ExceptionState&);
+   NotShared<DOMFloat32Array> getChannelData(unsigned channel_index);
+-  void copyFromChannel(NotShared<DOMFloat32Array>,
++  void copyFromChannel(ScriptState*,
++                       NotShared<DOMFloat32Array>,
+                        int32_t channel_number,
+                        ExceptionState&);
+-  void copyFromChannel(NotShared<DOMFloat32Array>,
++  void copyFromChannel(ScriptState*,
++                       NotShared<DOMFloat32Array>,
+                        int32_t channel_number,
+                        size_t buffer_offset,
+                        ExceptionState&);
+--- a/third_party/blink/renderer/modules/webaudio/audio_buffer.idl
++++ b/third_party/blink/renderer/modules/webaudio/audio_buffer.idl
+@@ -37,9 +37,9 @@
+ 
+     // Channel access
+     readonly attribute unsigned long numberOfChannels;
+-    [Measure, RaisesException] Float32Array getChannelData(
++    [CallWith=ScriptState, Measure, RaisesException] Float32Array getChannelData(
+         unsigned long channelIndex);
+-    [Measure, RaisesException] void copyFromChannel(
++    [CallWith=ScriptState, Measure, RaisesException] void copyFromChannel(
+         Float32Array destination,
+         unsigned long channelNumber,
+         optional unsigned long bufferOffset = 0);
+--- a/third_party/blink/renderer/modules/webaudio/realtime_analyser.cc
++++ b/third_party/blink/renderer/modules/webaudio/realtime_analyser.cc
+@@ -127,6 +127,7 @@ void RealtimeAnalyser::GetFloatFrequency
+   const size_t len = std::min(source_length, destination_array->length());
+   if (len > 0) {
+     base::span<float> destination = destination_array->AsSpan();
++    BRAVE_REALTIMEANALYSER_CONVERTFLOATTODB
+     for (unsigned i = 0; i < len; ++i) {
+       const float linear_value = magnitude_buffer_[i];
+       const double db_mag = audio_utilities::LinearToDecibels(linear_value);
+@@ -171,6 +172,7 @@ void RealtimeAnalyser::GetByteFrequencyD
+     }
+ 
+     base::span<unsigned char> destination = destination_array->AsSpan();
++    BRAVE_REALTIMEANALYSER_CONVERTTOBYTEDATA
+     for (unsigned i = 0; i < len; ++i) {
+       const float linear_value = magnitude_buffer_[i];
+       const double db_mag = audio_utilities::LinearToDecibels(linear_value);
+@@ -207,6 +209,7 @@ void RealtimeAnalyser::GetFloatTimeDomai
+     const unsigned write_index = GetWriteIndex();
+ 
+     base::span<float> destination = destination_array->AsSpan();
++    BRAVE_REALTIMEANALYSER_GETFLOATTIMEDOMAINDATA
+     for (unsigned i = 0; i < len; ++i) {
+       // Buffer access is protected due to modulo operation.
+       float value =
+@@ -247,6 +250,7 @@ void RealtimeAnalyser::GetByteTimeDomain
+     }
+ 
+     base::span<unsigned char> destination = destination_array->AsSpan();
++    BRAVE_REALTIMEANALYSER_GETBYTETIMEDOMAINDATA
+     for (unsigned i = 0; i < len; ++i) {
+       // Buffer access is protected due to modulo operation.
+       float value =
+--- a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.cc
+@@ -4847,6 +4847,7 @@ ScriptValue WebGL2RenderingContextBase::
+                                                      GLenum pname) {
+   if (isContextLost())
+     return ScriptValue::CreateNull(script_state->GetIsolate());
++  BRAVE_WEBGL2_RENDERING_CONTEXT_BASE_GETPARAMETER
+   switch (pname) {
+     case GL_SHADING_LANGUAGE_VERSION: {
+       return WebGLAny(
+@@ -5457,6 +5458,7 @@ ScriptValue WebGL2RenderingContextBase::
+   if (isContextLost() || !ValidateGetFramebufferAttachmentParameterFunc(
+                              kFunctionName, target, attachment))
+     return ScriptValue::CreateNull(script_state->GetIsolate());
++  BRAVE_WEBGL2_RENDERING_CONTEXT_BASE
+ 
+   WebGLFramebuffer* framebuffer_binding = GetFramebufferBinding(target);
+   DCHECK(!framebuffer_binding || framebuffer_binding->Object());
+@@ -5675,6 +5677,7 @@ ScriptValue WebGL2RenderingContextBase::
+     GLenum pname) {
+   if (isContextLost() || !ValidateTextureBinding("getTexParameter", target))
+     return ScriptValue::CreateNull(script_state->GetIsolate());
++  BRAVE_WEBGL2_RENDERING_CONTEXT_BASE
+ 
+   switch (pname) {
+     case GL_TEXTURE_WRAP_R:
+--- a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+@@ -3808,6 +3808,7 @@ WebGLActiveInfo* WebGLRenderingContextBa
+     GLuint index) {
+   if (!ValidateWebGLProgramOrShader("getActiveAttrib", program))
+     return nullptr;
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_NULLPTR
+   GLuint program_id = ObjectNonZero(program);
+   GLint max_name_length = -1;
+   ContextGL()->GetProgramiv(program_id, GL_ACTIVE_ATTRIBUTE_MAX_LENGTH,
+@@ -3839,6 +3840,7 @@ WebGLActiveInfo* WebGLRenderingContextBa
+     GLuint index) {
+   if (!ValidateWebGLProgramOrShader("getActiveUniform", program))
+     return nullptr;
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_NULLPTR
+   GLuint program_id = ObjectNonZero(program);
+   GLint max_name_length = -1;
+   ContextGL()->GetProgramiv(program_id, GL_ACTIVE_UNIFORM_MAX_LENGTH,
+@@ -3869,6 +3871,7 @@ std::optional<HeapVector<Member<WebGLSha
+ WebGLRenderingContextBase::getAttachedShaders(WebGLProgram* program) {
+   if (!ValidateWebGLProgramOrShader("getAttachedShaders", program))
+     return std::nullopt;
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_NULLOPT
+ 
+   HeapVector<Member<WebGLShader>> shader_objects;
+   for (GLenum shaderType : {GL_VERTEX_SHADER, GL_FRAGMENT_SHADER}) {
+@@ -3883,6 +3886,7 @@ GLint WebGLRenderingContextBase::getAttr
+                                                    const String& name) {
+   if (!ValidateWebGLProgramOrShader("getAttribLocation", program))
+     return -1;
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_MINUS_ONE
+   if (!ValidateLocationLength("getAttribLocation", name))
+     return -1;
+   if (!ValidateString("getAttribLocation", name))
+@@ -3918,6 +3922,7 @@ ScriptValue WebGLRenderingContextBase::g
+     GLenum pname) {
+   if (isContextLost() || !ValidateBufferTarget("getBufferParameter", target))
+     return ScriptValue::CreateNull(script_state->GetIsolate());
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_SCRIPT_VALUE
+ 
+   switch (pname) {
+     case GL_BUFFER_USAGE: {
+@@ -4057,6 +4062,7 @@ ScriptValue WebGLRenderingContextBase::g
+     return ScriptValue::CreateNull(script_state->GetIsolate());
+   }
+ 
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_SCRIPT_VALUE
+   if (!framebuffer_binding_ || !framebuffer_binding_->Object()) {
+     SynthesizeGLError(GL_INVALID_OPERATION, kFunctionName,
+                       "no framebuffer bound");
+@@ -4354,6 +4360,7 @@ ScriptValue WebGLRenderingContextBase::g
+           "invalid parameter name, OES_standard_derivatives not enabled");
+       return ScriptValue::CreateNull(script_state->GetIsolate());
+     case WebGLDebugRendererInfo::kUnmaskedRendererWebgl:
++      BRAVE_WEBGL_GET_PARAMETER_UNMASKED_RENDERER
+       if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
+         if (base::FeatureList::IsEnabled(blink::features::kSpoofWebGLInfo))
+           return WebGLAny(script_state, String(blink::features::kSpoofWebGLRendererParam.Get()));
+@@ -4365,6 +4372,7 @@ ScriptValue WebGLRenderingContextBase::g
+           "invalid parameter name, WEBGL_debug_renderer_info not enabled");
+       return ScriptValue::CreateNull(script_state->GetIsolate());
+     case WebGLDebugRendererInfo::kUnmaskedVendorWebgl:
++      BRAVE_WEBGL_GET_PARAMETER_UNMASKED_VENDOR
+       if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
+         if (base::FeatureList::IsEnabled(blink::features::kSpoofWebGLInfo))
+           return WebGLAny(script_state, String(blink::features::kSpoofWebGLVendorParam.Get()));
+@@ -4496,6 +4504,7 @@ ScriptValue WebGLRenderingContextBase::g
+   // intended to prevent applications from entering an infinite polling loop.
+   if (isContextLost() && pname == GL_COMPLETION_STATUS_KHR)
+     return WebGLAny(script_state, true);
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_SCRIPT_VALUE
+   if (!ValidateWebGLProgramOrShader("getProgramParamter", program)) {
+     return ScriptValue::CreateNull(script_state->GetIsolate());
+   }
+@@ -4551,6 +4560,7 @@ ScriptValue WebGLRenderingContextBase::g
+ String WebGLRenderingContextBase::getProgramInfoLog(WebGLProgram* program) {
+   if (!ValidateWebGLProgramOrShader("getProgramInfoLog", program))
+     return String();
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_STRING
+   GLStringQuery query(ContextGL());
+   return query.Run<GLStringQuery::ProgramInfoLog>(ObjectNonZero(program));
+ }
+@@ -4561,6 +4571,7 @@ ScriptValue WebGLRenderingContextBase::g
+     GLenum pname) {
+   if (isContextLost())
+     return ScriptValue::CreateNull(script_state->GetIsolate());
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_SCRIPT_VALUE
+   if (target != GL_RENDERBUFFER) {
+     SynthesizeGLError(GL_INVALID_ENUM, "getRenderbufferParameter",
+                       "invalid target");
+@@ -4608,6 +4619,7 @@ ScriptValue WebGLRenderingContextBase::g
+   // intended to prevent applications from entering an infinite polling loop.
+   if (isContextLost() && pname == GL_COMPLETION_STATUS_KHR)
+     return WebGLAny(script_state, true);
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_SCRIPT_VALUE
+   if (!ValidateWebGLProgramOrShader("getShaderParameter", shader)) {
+     return ScriptValue::CreateNull(script_state->GetIsolate());
+   }
+@@ -4639,6 +4651,7 @@ ScriptValue WebGLRenderingContextBase::g
+ String WebGLRenderingContextBase::getShaderInfoLog(WebGLShader* shader) {
+   if (!ValidateWebGLProgramOrShader("getShaderInfoLog", shader))
+     return String();
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_STRING
+   GLStringQuery query(ContextGL());
+   return query.Run<GLStringQuery::ShaderInfoLog>(ObjectNonZero(shader));
+ }
+@@ -4669,6 +4682,7 @@ WebGLShaderPrecisionFormat* WebGLRenderi
+   GLint precision = 0;
+   ContextGL()->GetShaderPrecisionFormat(shader_type, precision_type, range,
+                                         &precision);
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_GETSHADERINFOLOG
+   return MakeGarbageCollected<WebGLShaderPrecisionFormat>(range[0], range[1],
+                                                           precision);
+ }
+@@ -4677,6 +4691,7 @@ String WebGLRenderingContextBase::getSha
+   if (!ValidateWebGLProgramOrShader("getShaderSource", shader))
+     return String();
+   // A null String would become JS null, which WebGL reserves for errors.
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_STRING
+   return shader->Source().IsNull() ? g_empty_string : shader->Source();
+ }
+ 
+@@ -4702,6 +4717,7 @@ ScriptValue WebGLRenderingContextBase::g
+     GLenum pname) {
+   if (isContextLost())
+     return ScriptValue::CreateNull(script_state->GetIsolate());
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_SCRIPT_VALUE
+   if (!ValidateTextureBinding("getTexParameter", target))
+     return ScriptValue::CreateNull(script_state->GetIsolate());
+   switch (pname) {
+@@ -4736,6 +4752,7 @@ ScriptValue WebGLRenderingContextBase::g
+     const WebGLUniformLocation* uniform_location) {
+   if (!ValidateWebGLProgramOrShader("getUniform", program))
+     return ScriptValue::CreateNull(script_state->GetIsolate());
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_SCRIPT_VALUE
+   DCHECK(uniform_location);
+   if (!ValidateUniformLocation("getUniform", uniform_location, program)) {
+     return ScriptValue::CreateNull(script_state->GetIsolate());
+@@ -4989,6 +5006,7 @@ WebGLUniformLocation* WebGLRenderingCont
+     const String& name) {
+   if (!ValidateWebGLProgramOrShader("getUniformLocation", program))
+     return nullptr;
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_NULLPTR
+   if (!ValidateLocationLength("getUniformLocation", name))
+     return nullptr;
+   if (!ValidateString("getUniformLocation", name))
+@@ -5015,6 +5033,7 @@ ScriptValue WebGLRenderingContextBase::g
+     GLenum pname) {
+   if (isContextLost())
+     return ScriptValue::CreateNull(script_state->GetIsolate());
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_SCRIPT_VALUE
+   if (index >= max_vertex_attribs_) {
+     SynthesizeGLError(GL_INVALID_VALUE, "getVertexAttrib",
+                       "index out of range");
+@@ -5089,6 +5108,7 @@ int64_t WebGLRenderingContextBase::getVe
+                                                          GLenum pname) {
+   if (isContextLost())
+     return 0;
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_ZERO
+   GLvoid* result = nullptr;
+   // NOTE: If pname is ever a value that returns more than 1 element
+   // this will corrupt memory.
+@@ -5445,6 +5465,7 @@ void WebGLRenderingContextBase::ReadPixe
+                                                  int64_t offset) {
+   if (isContextLost())
+     return;
++  BRAVE_WEBGL_RENDERING_CONTEXT_BASE_RETURN
+   // Due to WebGL's same-origin restrictions, it is not possible to
+   // taint the origin using the WebGL API.
+   DCHECK(Host()->OriginClean());
+--- a/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
+@@ -144,6 +144,7 @@ GPUAdapterInfo* GPUAdapter::CreateAdapte
+       info->AppendMemoryHeapInfo(MakeGarbageCollected<GPUMemoryHeapInfo>(m));
+     }
+   } else {
++    BRAVE_SCRUB_WEBGPU_ADAPTER_INFO
+     info = MakeGarbageCollected<GPUAdapterInfo>(
+         vendor_, architecture_, subgroup_min_size_, subgroup_max_size_,
+         is_fallback_adapter);
+--- a/third_party/blink/renderer/modules/websockets/websocket_channel_impl.h
++++ b/third_party/blink/renderer/modules/websockets/websocket_channel_impl.h
+@@ -83,7 +83,7 @@ class WebSocketHandshakeThrottle;
+ // This is an implementation of WebSocketChannel. This is created on the main
+ // thread for Document, or on the worker thread for WorkerGlobalScope. All
+ // functions must be called on the execution context's thread.
+-class MODULES_EXPORT WebSocketChannelImpl final
++class MODULES_EXPORT WebSocketChannelImpl
+     : public WebSocketChannel,
+       public network::mojom::blink::WebSocketHandshakeClient,
+       public network::mojom::blink::WebSocketClient {
+@@ -383,7 +383,7 @@ class MODULES_EXPORT WebSocketChannelImp
+   void OnConnectionError(const base::Location& set_from,
+                          uint32_t custom_reason,
+                          const std::string& description);
+-  void Dispose();
++  virtual void Dispose();
+ 
+   const Member<WebSocketChannelClient> client_;
+   KURL url_;
+--- a/third_party/blink/renderer/platform/BUILD.gn
++++ b/third_party/blink/renderer/platform/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//brave/third_party/blink/renderer/shields.gni")
+ import("//base/trace_event/tracing.gni")
+ import("//build/buildflag_header.gni")
+ import("//build/compiled_action.gni")
+@@ -1732,6 +1733,7 @@ component("platform") {
+     "widget/widget_base_client.h",
+     "windows_keyboard_codes.h",
+   ]
++  sources += shields_blink_platform_sources
+ 
+   sources -= blink_platform_avx_files
+ 
+--- a/third_party/blink/renderer/platform/fonts/font_fallback_list.cc
++++ b/third_party/blink/renderer/platform/fonts/font_fallback_list.cc
+@@ -169,6 +169,7 @@ const FontData* FontFallbackList::GetFon
+     if (!result && !curr_family->FamilyName().empty()) {
+       result = FontCache::Get().GetFontData(font_description,
+                                             curr_family->FamilyName());
++      BRAVE_GET_FONT_DATA
+     }
+     if (result) {
+       return result;
+--- a/third_party/blink/renderer/core/frame/dom_window.h
++++ b/third_party/blink/renderer/core/frame/dom_window.h
+@@ -193,6 +193,7 @@ class CORE_EXPORT DOMWindow : public Win
+ 
+   void DisconnectFromFrame() { frame_ = nullptr; }
+ 
++  BRAVE_DOM_WINDOW_H
+  private:
+   void DoPostMessage(scoped_refptr<SerializedScriptValue> message,
+                      const MessagePortArray&,
+--- a/third_party/blink/renderer/platform/bindings/idl_member_installer.h
++++ b/third_party/blink/renderer/platform/bindings/idl_member_installer.h
+@@ -202,6 +202,7 @@ class PLATFORM_EXPORT IDLMemberInstaller
+       v8::Local<v8::Object> interface_object,
+       v8::Local<v8::Signature> signature,
+       base::span<const ExposedConstructConfig> configs);
++  BRAVE_IDL_MEMBER_INSTALLER_H_
+ };
+ 
+ }  // namespace bindings

@@ -13,6 +13,9 @@
 #include "brave/components/debounce/core/browser/debounce_component_installer.h"
 #include "brave/components/debounce/core/common/features.h"
 #include "brave/components/https_upgrade_exceptions/browser/https_upgrade_exceptions_service.h"
+#include "brave/components/query_filter/browser/query_filter_loader.h"
+#include "brave/components/webcompat/content/browser/webcompat_exceptions_service.h"
+#include "brave/components/webcompat/core/common/features.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "components/helium_shields/list_fetcher.h"
@@ -40,6 +43,13 @@ void BraveBrowserProcessImpl::Start() {
   // These observe the service, which calls all observers once it starts.
   debounce_component_installer();
   https_upgrade_exceptions_service();
+  query_filter_loader_ = std::make_unique<query_filter::QueryFilterLoader>(
+      local_data_files_service());
+  if (base::FeatureList::IsEnabled(
+          webcompat::features::kBraveWebcompatExceptionsService)) {
+    webcompat::WebcompatExceptionsService::CreateInstance(
+        local_data_files_service());
+  }
   local_data_files_service()->Start();
 }
 
@@ -89,3 +99,12 @@ BraveBrowserProcessImpl::local_data_files_service() {
   }
   return local_data_files_service_.get();
 }
+
+namespace https_upgrade_exceptions {
+
+// Declared in chromium_src/chrome/browser/ssl/https_upgrades_interceptor.cc.
+HttpsUpgradeExceptionsService* GetHttpsUpgradeExceptionsService() {
+  return g_brave_browser_process->https_upgrade_exceptions_service();
+}
+
+}  // namespace https_upgrade_exceptions

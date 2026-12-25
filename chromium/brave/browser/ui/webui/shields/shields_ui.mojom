@@ -1,0 +1,172 @@
+// Copyright 2026 The Helium Authors
+// You can use, redistribute, and/or modify this source code under
+// the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+module shields_ui.mojom;
+
+// The modes have the same values as the ones in shields_settings.mojom.
+enum AdBlockMode {
+  kAggressive,
+  kStandard,
+  kAllow,
+};
+
+enum HttpsMode {
+  kStrict,
+  kStandard,
+  kDisabled,
+};
+
+enum CookieMode {
+  kBlockCrossSite,
+  kBlockAll,
+  kAllow,
+};
+
+struct FingerprintException {
+  int32 type;
+  string name;
+  // The site can use the real values.
+  bool allowed;
+};
+
+// Everything the panel shows about the page in the active tab.
+struct Site {
+  string host;
+  bool enabled;
+  // Set by a policy, so it can't be changed.
+  bool managed;
+  int32 blocked_count;
+  array<string> blocked_requests;
+  array<string> blocked_scripts;
+  array<string> allowed_scripts;
+  AdBlockMode ad_block_mode;
+  HttpsMode https_mode;
+  CookieMode cookie_mode;
+  bool block_fingerprinting;
+  bool block_scripts;
+  // Another setting decides about scripts.
+  bool scripts_overridden;
+  bool forget_on_close;
+  bool has_blocked_elements;
+  // Only the ones that the page uses or that are set for it.
+  array<FingerprintException> fingerprint_exceptions;
+};
+
+// chrome://shields-panel.top-chrome, the bubble below the toolbar button.
+interface PanelHandlerFactory {
+  CreatePanelHandler(pending_remote<Panel> panel,
+                     pending_receiver<PanelHandler> handler);
+};
+
+interface PanelHandler {
+  ShowUI();
+  // Null if the active tab has no site.
+  GetSite() => (Site? site);
+  SetEnabled(bool enabled);
+  SetAdBlockMode(AdBlockMode mode);
+  SetHttpsMode(HttpsMode mode);
+  SetCookieMode(CookieMode mode);
+  SetBlockFingerprinting(bool block);
+  SetBlockScripts(bool block);
+  SetForgetOnClose(bool forget);
+  SetFingerprintException(int32 type, bool allowed);
+  // Origins, until the tab is closed.
+  AllowScriptsOnce(array<string> origins);
+  BlockScripts(array<string> origins);
+  PickElement();
+  ShowBlockedElements();
+  OpenSettings();
+};
+
+interface Panel {
+  OnSiteChanged();
+};
+
+enum Toggle {
+  kBlockFingerprinting,
+  kBlockScripts,
+  kForgetOnClose,
+  kReduceLanguage,
+  kDeAmp,
+  kSkipBouncePages,
+  kShowCount,
+  kFacebookEmbeds,
+  kTwitterEmbeds,
+  kLinkedInEmbeds,
+  kPickElementInPrivate,
+  kDeveloperMode,
+};
+
+struct ToggleState {
+  Toggle toggle;
+  bool enabled;
+};
+
+// The settings for sites without their own.
+struct Defaults {
+  AdBlockMode ad_block_mode;
+  HttpsMode https_mode;
+  CookieMode cookie_mode;
+  array<ToggleState> toggles;
+};
+
+struct FilterList {
+  string uuid;
+  string title;
+  string description;
+  string url;
+  bool enabled;
+};
+
+struct Subscription {
+  string url;
+  string title;
+  bool enabled;
+  // Empty if it was never downloaded.
+  string last_update;
+  bool failed;
+};
+
+struct Scriptlet {
+  string name;
+  string code;
+};
+
+// chrome://shields, the settings.
+interface PageHandlerFactory {
+  CreatePageHandler(pending_remote<Page> page,
+                    pending_receiver<PageHandler> handler);
+};
+
+interface PageHandler {
+  GetDefaults() => (Defaults defaults);
+  SetAdBlockMode(AdBlockMode mode);
+  SetHttpsMode(HttpsMode mode);
+  SetCookieMode(CookieMode mode);
+  SetToggle(Toggle toggle, bool enabled);
+
+  GetFilterLists() => (array<FilterList> lists);
+  EnableFilterList(string uuid, bool enabled);
+  UpdateFilterLists() => (bool success);
+
+  GetSubscriptions() => (array<Subscription> subscriptions);
+  AddSubscription(string url) => (bool valid);
+  EnableSubscription(string url, bool enabled);
+  RefreshSubscription(string url);
+  RemoveSubscription(string url);
+
+  GetCustomFilters() => (string filters);
+  SetCustomFilters(string filters) => (bool success);
+
+  GetScriptlets() => (array<Scriptlet> scriptlets);
+  // Replaces the one with the same name.
+  SaveScriptlet(Scriptlet scriptlet) => (bool success);
+  RemoveScriptlet(string name) => (bool success);
+};
+
+interface Page {
+  OnDefaultsChanged();
+  OnSubscriptionsChanged();
+  OnCustomFiltersChanged();
+};

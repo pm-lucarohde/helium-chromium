@@ -133,6 +133,9 @@ def extract_strings(repo_root, platforms_dir):
 
     sources_dir = repo_root / "chromium"
     for path in sorted(sources_dir.rglob('*.grd*')):
+        # Has its own translations, see i18n_apply_shields.py
+        if path.name == 'shields_strings.grdp':
+            continue
         for source in extract_grit_strings(path.read_text(), True):
             yield from to_source_format(path.relative_to(sources_dir).as_posix(), *source)
 

@@ -1,0 +1,469 @@
+--- a/chrome/BUILD.gn
++++ b/chrome/BUILD.gn
+@@ -275,6 +275,7 @@ if (!is_android && !is_mac) {
+         ":dependencies",
+         "//chrome/app:chrome_crash_reporter_client",
+         "//brave/browser:shields",
++        "//brave/renderer:shields",
+         "//chrome/browser:chrome_content_browser_client",
+         "//chrome/browser:chrome_process_singleton",
+         "//chrome/browser:process_singleton",
+@@ -412,6 +413,7 @@ if (is_win) {
+       "//chrome/app:command_ids",
+       "//chrome/app/theme:chrome_unscaled_resources",
+       "//brave/browser:shields",
++      "//brave/renderer:shields",
+       "//chrome/browser:chrome_content_browser_client",
+       "//chrome/browser:chrome_process_singleton",
+       "//chrome/browser:process_singleton",
+@@ -1341,6 +1343,7 @@ if (is_win) {
+       "//chrome/app:command_ids",
+       "//chrome/browser:chrome_browser_application_mac",
+       "//brave/browser:shields",
++      "//brave/renderer:shields",
+       "//chrome/browser:chrome_content_browser_client",
+       "//chrome/browser:chrome_process_singleton",
+       "//chrome/browser:process_singleton",
+@@ -1843,6 +1846,7 @@ if (is_android) {
+       ":dependencies",
+       "//chrome/app:chrome_crash_reporter_client",
+       "//brave/browser:shields",
++      "//brave/renderer:shields",
+       "//chrome/browser:chrome_content_browser_client",
+       "//chrome/browser:defaults",
+       "//chrome/browser:process_singleton",
+--- a/chrome/app/chrome_main_delegate.cc
++++ b/chrome/app/chrome_main_delegate.cc
+@@ -188,6 +188,7 @@
+ #if !defined(BUILDING_CHROME_RENDERER)
+ #include "chrome/browser/buildflags.h"  // nogncheck
+ #include "brave/browser/shields_content_browser_client.h"  // nogncheck
++#include "brave/renderer/shields_content_renderer_client.h"  // nogncheck
+ #include "chrome/browser/chrome_content_browser_client.h"  // nogncheck
+ #include "chrome/browser/chrome_resource_bundle_helper.h"  // nogncheck
+ #include "chrome/browser/defaults.h"  // nogncheck
+@@ -262,7 +263,7 @@
+ base::LazyInstance<ChromeContentGpuClient>::DestructorAtExit
+     g_chrome_content_gpu_client = LAZY_INSTANCE_INITIALIZER;
+ #endif  // !defined(BUILDING_CHROME_RENDERER)
+-base::LazyInstance<ChromeContentRendererClient>::DestructorAtExit
++base::LazyInstance<ShieldsContentRendererClient>::DestructorAtExit
+     g_chrome_content_renderer_client = LAZY_INSTANCE_INITIALIZER;
+ 
+ // static
+--- a/chrome/browser/content_settings/BUILD.gn
++++ b/chrome/browser/content_settings/BUILD.gn
+@@ -74,6 +74,12 @@ source_set("impl") {
+     ":content_settings",
+     ":content_settings_factory",
+     ":content_settings_util",
++    "//brave/browser/brave_shields",
++    "//brave/components/brave_shields/core/browser",
++    "//brave/components/brave_shields/core/common:mojom",
++    "//brave/components/containers/buildflags",
++    "//brave/components/containers/content/browser",
++    "//brave/components/containers/core/common",
+     "//chrome/browser:browser_process",
+     "//chrome/browser:browser_process_platform_part",
+     "//chrome/browser/browsing_data",
+@@ -95,6 +101,7 @@ source_set("impl") {
+     "//components/guest_view/buildflags",
+     "//components/pref_registry",
+     "//components/supervised_user/core/browser",
++    "//components/user_prefs",
+     "//pdf:features",
+     "//services/metrics/public/cpp:ukm_builders",
+     "//ui/webui",
+--- a/chrome/browser/profiles/BUILD.gn
++++ b/chrome/browser/profiles/BUILD.gn
+@@ -749,6 +749,7 @@ source_set("profiles_extra_parts_impl")
+     ":renderer_updater",
+     "//base",
+     "//brave/browser/containers",
++    "//brave/components/de_amp/common",
+     "//chrome/browser:browser_process",
+     "//chrome/browser:chrome_browser_main",
+     "//chrome/browser:font_pref",
+--- a/chrome/browser/profiles/renderer_updater.cc
++++ b/chrome/browser/profiles/renderer_updater.cc
+@@ -7,6 +7,7 @@
+ #include <utility>
+ #include <vector>
+ 
++#include "brave/components/de_amp/common/pref_names.h"
+ #include "base/functional/bind.h"
+ #include "base/functional/callback.h"
+ #include "build/chromeos_buildflags.h"
+@@ -82,6 +83,7 @@ RendererUpdater::RendererUpdater(Profile
+   force_youtube_restrict_.Init(policy::policy_prefs::kForceYouTubeRestrict,
+                                pref_service);
+   allowed_domains_for_apps_.Init(prefs::kAllowedDomainsForApps, pref_service);
++  de_amp_enabled_.Init(de_amp::kDeAmpPrefEnabled, pref_service);
+ 
+   pref_change_registrar_.Init(pref_service);
+   pref_change_registrar_.Add(
+@@ -93,6 +95,10 @@ RendererUpdater::RendererUpdater(Profile
+       base::BindRepeating(&RendererUpdater::UpdateAllRenderers,
+                           base::Unretained(this)));
+   pref_change_registrar_.Add(
++      de_amp::kDeAmpPrefEnabled,
++      base::BindRepeating(&RendererUpdater::UpdateAllRenderers,
++                          base::Unretained(this)));
++  pref_change_registrar_.Add(
+       prefs::kAllowedDomainsForApps,
+       base::BindRepeating(&RendererUpdater::UpdateAllRenderers,
+                           base::Unretained(this)));
+@@ -251,7 +257,7 @@ chrome::mojom::DynamicParamsPtr Renderer
+       GetBoundSessionThrottlerParams(),
+ #endif
+       force_google_safesearch_.GetValue(), force_youtube_restrict_.GetValue(),
+-      allowed_domains_for_apps_.GetValue()
++      allowed_domains_for_apps_.GetValue(), de_amp_enabled_.GetValue()
+ #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY) && !BUILDFLAG(IS_ANDROID)
+           ,
+       GetPlatformRuntimeHeaders()
+--- a/chrome/browser/profiles/renderer_updater.h
++++ b/chrome/browser/profiles/renderer_updater.h
+@@ -118,6 +118,7 @@ class RendererUpdater : public KeyedServ
+   BooleanPrefMember force_google_safesearch_;
+   IntegerPrefMember force_youtube_restrict_;
+   StringPrefMember allowed_domains_for_apps_;
++  BooleanPrefMember de_amp_enabled_;
+ 
+ #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY) && !BUILDFLAG(IS_ANDROID)
+   // The Platform Runtime header block is global rather than per-profile, so
+--- a/chrome/browser/ui/tabs/BUILD.gn
++++ b/chrome/browser/ui/tabs/BUILD.gn
+@@ -557,6 +557,7 @@ if (!is_android) {
+       ":tab_strip",
+       ":tabs",
+       ":utils",
++      "//brave/browser:tab_helpers",
+       "//brave/browser/brave_shields",
+       "//brave/browser/containers",
+       "//brave/components/containers/content/browser",
+--- a/chrome/browser/ui/tabs/tab_features.cc
++++ b/chrome/browser/ui/tabs/tab_features.cc
+@@ -17,7 +17,7 @@
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/time/default_tick_clock.h"
+ #include "brave/browser/brave_shields/brave_shields_tab_helper.h"
+-#include "brave/browser/brave_shields/brave_shields_web_contents_observer.h"
++#include "brave/browser/shields_tab_helpers.h"
+ #include "brave/browser/containers/container_tab_tracker.h"
+ #include "brave/components/containers/core/common/features.h"
+ #include "chrome/browser/actor/actor_keyed_service.h"
+@@ -1079,8 +1079,7 @@ void TabFeatures::Init(TabInterface& tab
+     container_tab_tracker_ = containers::ContainerTabTracker::MaybeCreate(tab);
+   }
+ 
+-  brave_shields::BraveShieldsWebContentsObserver::CreateForWebContents(
+-      tab.GetContents());
++  AttachShieldsTabHelpers(tab.GetContents());
+   brave_shields_tab_helper_ =
+       std::make_unique<brave_shields::BraveShieldsTabHelper>(tab);
+ 
+@@ -1531,8 +1530,7 @@ TabFeatures::SetTabContextualizationCont
+ void TabFeatures::WillDiscardContents(tabs::TabInterface* tab,
+                                       content::WebContents* old_contents,
+                                       content::WebContents* new_contents) {
+-  brave_shields::BraveShieldsWebContentsObserver::CreateForWebContents(
+-      new_contents);
++  AttachShieldsTabHelpers(new_contents);
+ 
+   CHECK_EQ(old_contents, tab->GetContents(), base::NotFatalUntil::M162);
+ 
+--- a/chrome/common/chrome_isolated_world_ids.h
++++ b/chrome/common/chrome_isolated_world_ids.h
+@@ -25,6 +25,9 @@ enum ChromeIsolatedWorldIDs {
+   // Isolated world ID for Chrome Actor.
+   ISOLATED_WORLD_ID_ACTOR,
+ 
++  // Isolated world for the cosmetic filters of Shields.
++  ISOLATED_WORLD_ID_SHIELDS,
++
+ #if BUILDFLAG(IS_MAC)
+   // Isolated world ID for AppleScript.
+   ISOLATED_WORLD_ID_APPLESCRIPT,
+--- a/chrome/common/renderer_configuration.mojom
++++ b/chrome/common/renderer_configuration.mojom
+@@ -33,6 +33,7 @@ struct DynamicParams {
+   bool force_safe_search = true;
+   int32 youtube_restrict = 0;
+   string allowed_domains_for_apps;
++  bool de_amp_enabled = false;
+ 
+   // Request headers produced by the Platform Runtime library. Empty until the
+   // browser has a value.
+--- a/chrome/renderer/BUILD.gn
++++ b/chrome/renderer/BUILD.gn
+@@ -128,6 +128,8 @@ static_library("renderer") {
+ 
+   deps = [
+     ":process_state",
++    "//brave/components/brave_shields/core/common",
++    "//brave/components/brave_shields/core/common:mojom",
+     "//base/allocator:buildflags",
+     "//build:chromeos_buildflags",
+     "//chrome:resources",
+--- a/chrome/renderer/chrome_content_renderer_client.cc
++++ b/chrome/renderer/chrome_content_renderer_client.cc
+@@ -664,7 +664,7 @@ void ChromeContentRendererClient::Render
+       extensions::ExtensionsRendererClient::Get()->dispatcher());
+ #endif
+   content_settings::ContentSettingsAgentImpl* content_settings =
+-      new content_settings::ContentSettingsAgentImpl(
++      new content_settings::BraveContentSettingsAgentImpl(
+           render_frame, std::move(content_settings_delegate));
+   if (chrome_observer_.get()) {
+     if (chrome_observer_->content_settings_manager()) {
+--- a/components/content_settings/browser/BUILD.gn
++++ b/components/content_settings/browser/BUILD.gn
+@@ -11,6 +11,7 @@ source_set("browser") {
+   ]
+   deps = [
+     "//base",
++    "//brave/components/brave_shields/core/common:mojom",
+     "//components/browsing_data/content",
+     "//components/browsing_data/core",
+     "//components/content_settings/common:mojom",
+--- a/components/content_settings/common/BUILD.gn
++++ b/components/content_settings/common/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//brave/components/content_settings/sources.gni")
+ import("//mojo/public/tools/bindings/mojom.gni")
+ 
+ mojom("mojom") {
+@@ -17,4 +18,5 @@ mojom("mojom") {
+     "//url/mojom:url_mojom_gurl",
+     "//url/mojom:url_mojom_origin",
+   ]
++  deps += brave_components_content_settings_common_mojom_deps
+ }
+--- a/components/content_settings/renderer/BUILD.gn
++++ b/components/content_settings/renderer/BUILD.gn
+@@ -2,11 +2,14 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//brave/components/content_settings/renderer/sources.gni")
++
+ source_set("renderer") {
+   sources = [
+     "content_settings_agent_impl.cc",
+     "content_settings_agent_impl.h",
+   ]
++  sources += brave_components_content_settings_renderer_sources
+   deps = [
+     "//base",
+     "//components/client_hints/common",
+@@ -20,4 +23,5 @@ source_set("renderer") {
+     "//third_party/blink/public:blink_headers",
+     "//url",
+   ]
++  deps += brave_components_content_settings_renderer_deps
+ }
+--- a/components/content_settings/renderer/content_settings_agent_impl.h
++++ b/components/content_settings/renderer/content_settings_agent_impl.h
+@@ -98,6 +98,7 @@ class ContentSettingsAgentImpl
+   void SetRendererContentSettingRulesForTest(
+       const RendererContentSettingRules& rules);
+ 
++  BRAVE_CONTENT_SETTINGS_AGENT_IMPL_H_
+  protected:
+   // Allow this to be overridden by tests.
+   virtual void BindContentSettingsManager(
+--- a/content/browser/renderer_host/navigation_request.cc
++++ b/content/browser/renderer_host/navigation_request.cc
+@@ -4180,6 +4180,10 @@ void NavigationRequest::OnRequestRedirec
+   }
+ 
+   common_params_->referrer->url = GURL(redirect_info.new_referrer);
++  GetContentClient()->browser()->MaybeHideReferrer(
++      browser_context, common_params_->url,
++      frame_tree_node_->frame_tree().root()->current_url(),
++      &common_params_->referrer);
+   common_params_->referrer = Referrer::SanitizeForRequest(
+       common_params_->url, *common_params_->referrer);
+ 
+@@ -6617,6 +6621,10 @@ void NavigationRequest::OnStartChecksCom
+   bool is_visible = GetWebContents() &&
+                     GetWebContents()->GetVisibility() == Visibility::VISIBLE;
+ 
++  GetContentClient()->browser()->MaybeHideReferrer(
++      browser_context, common_params_->url,
++      frame_tree_node_->frame_tree().root()->current_url(),
++      &common_params_->referrer);
+   loader_ = NavigationURLLoader::Create(
+       browser_context, partition,
+       std::make_unique<NavigationRequestInfo>(
+--- a/content/browser/service_worker/service_worker_content_settings_proxy_impl.h
++++ b/content/browser/service_worker/service_worker_content_settings_proxy_impl.h
+@@ -41,6 +41,9 @@ class ServiceWorkerContentSettingsProxyI
+   void AllowFileSystem(AllowFileSystemCallback callback) override;
+   void AllowWriteToClipboard(AllowWriteToClipboardCallback callback) override;
+ 
++  void GetBraveShieldsSettings(
++      GetBraveShieldsSettingsCallback callback) override;
++
+  private:
+   const url::Origin origin_;
+   scoped_refptr<ServiceWorkerContextWrapper> context_wrapper_;
+--- a/content/browser/worker_host/shared_worker_content_settings_proxy_impl.h
++++ b/content/browser/worker_host/shared_worker_content_settings_proxy_impl.h
+@@ -44,6 +44,9 @@ class SharedWorkerContentSettingsProxyIm
+   void AllowFileSystem(AllowFileSystemCallback callback) override;
+   void AllowWriteToClipboard(AllowWriteToClipboardCallback callback) override;
+ 
++  void GetBraveShieldsSettings(
++      GetBraveShieldsSettingsCallback callback) override;
++
+  private:
+   const url::Origin origin_;
+   raw_ptr<SharedWorkerHost> owner_;
+--- a/content/public/browser/BUILD.gn
++++ b/content/public/browser/BUILD.gn
+@@ -581,6 +581,7 @@ source_set("browser_sources") {
+ 
+   public_deps = [
+     "//base",
++    "//brave/components/brave_shields/core/common:mojom",
+     "//build:chromecast_buildflags",
+     "//components/download/public/common:public",
+     "//components/file_access",
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -2188,4 +2188,19 @@ bool ContentBrowserClient::IsNoStatePref
+   return false;
+ }
+ 
++std::optional<base::UnguessableToken>
++ContentBrowserClient::GetEphemeralStorageToken(
++    RenderFrameHost* render_frame_host,
++    const url::Origin& origin) {
++  return std::nullopt;
++}
++
++brave_shields::mojom::ShieldsSettingsPtr
++ContentBrowserClient::WorkerGetBraveShieldSettings(
++    const GURL& url,
++    BrowserContext* browser_context,
++    const StoragePartitionConfig* storage_partition_config) {
++  return brave_shields::mojom::ShieldsSettings::New();
++}
++
+ }  // namespace content
+--- a/content/public/browser/content_browser_client.h
++++ b/content/public/browser/content_browser_client.h
+@@ -26,6 +26,8 @@
+ #include "base/time/time.h"
+ #include "base/types/strong_alias.h"
+ #include "base/values.h"
++#include "base/unguessable_token.h"
++#include "brave/components/brave_shields/core/common/shields_settings.mojom.h"
+ #include "build/build_config.h"
+ #include "build/buildflag.h"
+ #include "components/download/public/common/quarantine_connection.h"
+@@ -86,6 +88,7 @@
+ #include "third_party/blink/public/common/mediastream/media_devices.h"
+ #include "third_party/blink/public/common/tokens/tokens.h"
+ #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
++#include "third_party/blink/public/mojom/loader/referrer.mojom.h"
+ #include "third_party/blink/public/mojom/ai/ai_manager.mojom-forward.h"
+ #include "third_party/blink/public/mojom/file_system_access/file_system_access_cloud_identifier.mojom-forward.h"
+ #include "third_party/blink/public/mojom/file_system_access/file_system_access_error.mojom-forward.h"
+@@ -2129,6 +2132,25 @@ class CONTENT_EXPORT ContentBrowserClien
+           handshake_client,
+       WebSocketOptions options);
+ 
++  // Lets the embedder shorten the referrer of a navigation, also of every
++  // redirect. `document_url` is the page in the main frame.
++  virtual void MaybeHideReferrer(BrowserContext* browser_context,
++                                 const GURL& request_url,
++                                 const GURL& document_url,
++                                 blink::mojom::ReferrerPtr* referrer) {}
++
++  // Returns a nonce for the storage of a page and all of its frames, if it must
++  // be separated from the regular storage of `origin`.
++  virtual std::optional<base::UnguessableToken> GetEphemeralStorageToken(
++      RenderFrameHost* render_frame_host,
++      const url::Origin& origin);
++
++  // Returns the Shields settings for a shared or service worker of `url`.
++  virtual brave_shields::mojom::ShieldsSettingsPtr WorkerGetBraveShieldSettings(
++      const GURL& url,
++      BrowserContext* browser_context,
++      const StoragePartitionConfig* storage_partition_config);
++
+   // Same as `CreateWebSocket`, but also has the process and the origin of the
+   // initiator, for shared and service workers, which have no frame.
+   virtual void CreateWebSocketWithFrameId(
+--- a/net/url_request/redirect_util.cc
++++ b/net/url_request/redirect_util.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "net/url_request/redirect_util.h"
+ 
++#include <algorithm>
++
+ #include "base/check.h"
+ #include "base/memory/scoped_refptr.h"
+ #include "base/strings/stringprintf.h"
+@@ -11,6 +13,7 @@
+ #include "net/http/http_response_headers.h"
+ #include "net/http/http_util.h"
+ #include "net/url_request/redirect_info.h"
++#include "net/url_request/url_request_job.h"
+ #include "url/gurl.h"
+ #include "url/origin.h"
+ 
+@@ -92,6 +95,16 @@ void RedirectUtil::UpdateHttpRequest(
+ 
+   if (modified_headers)
+     request_headers->MergeFrom(modified_headers.value());
++
++  // Shields can't change the referrer of a redirect in any other way.
++  if (removed_headers &&
++      std::ranges::contains(*removed_headers, "X-Brave-Cap-Referrer")) {
++    const_cast<RedirectInfo&>(redirect_info).new_referrer =
++        URLRequestJob::ComputeReferrerForPolicy(
++            ReferrerPolicy::REDUCE_GRANULARITY_ON_TRANSITION_CROSS_ORIGIN,
++            GURL(redirect_info.new_referrer), redirect_info.new_url)
++            .spec();
++  }
+ }
+ 
+ // static
+--- a/third_party/blink/public/mojom/BUILD.gn
++++ b/third_party/blink/public/mojom/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//brave/third_party/blink/public/mojom/sources.gni")
+ import("//build/config/features.gni")
+ import("//build/config/ui.gni")
+ import("//mojo/public/tools/bindings/mojom.gni")
+@@ -369,6 +370,7 @@ mojom("mojom_platform") {
+     "//url/mojom:url_mojom_origin",
+     "//url/mojom:url_mojom_scheme_host_port",
+   ]
++  public_deps += brave_third_party_blink_public_mojom_platform_public_deps
+ 
+   if (!is_android) {
+     sources += [
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -6287,7 +6287,8 @@ std::unique_ptr<blink::URLLoaderThrottle
+               policy::policy_prefs::kForceGoogleSafeSearch),
+           profile->GetPrefs()->GetInteger(
+               policy::policy_prefs::kForceYouTubeRestrict),
+-          profile->GetPrefs()->GetString(prefs::kAllowedDomainsForApps)
++          profile->GetPrefs()->GetString(prefs::kAllowedDomainsForApps),
++          /*de_amp_enabled=*/false
+ #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY) && !BUILDFLAG(IS_ANDROID)
+               ,
+           // Only the copy pushed to renderers carries this; the throttle

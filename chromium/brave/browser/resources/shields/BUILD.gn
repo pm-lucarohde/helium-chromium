@@ -1,0 +1,55 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+import("//ui/webui/resources/tools/build_webui.gni")
+
+build_webui("build") {
+  grd_prefix = "shields_ui"
+
+  static_files = [
+    "page.html",
+    "panel.html",
+  ]
+
+  ts_files = [
+    "address_list.html.ts",
+    "address_list.ts",
+    "browser_proxy.ts",
+    "defaults.html.ts",
+    "defaults.ts",
+    "filters.html.ts",
+    "filters.ts",
+    "page.html.ts",
+    "page.ts",
+    "panel.html.ts",
+    "panel.ts",
+    "row.html.ts",
+    "row.ts",
+    "select.html.ts",
+    "select.ts",
+  ]
+
+  css_files = [
+    "address_list.css",
+    "page.css",
+    "panel.css",
+    "row.css",
+    "section.css",
+    "select.css",
+  ]
+
+  mojo_files_deps =
+      [ "//brave/browser/ui/webui/shields:mojom_ts__generator" ]
+  mojo_files = [ "$root_gen_dir/brave/browser/ui/webui/shields/shields_ui.mojom-webui.ts" ]
+
+  ts_deps = [
+    "//third_party/lit/v3_0:build_ts",
+    "//ui/webui/resources/cr_components/color_change_listener:build_ts",
+    "//ui/webui/resources/cr_elements:build_ts",
+    "//ui/webui/resources/js:build_ts",
+    "//ui/webui/resources/mojo:build_ts",
+  ]
+
+  webui_context_type = "trusted"
+}

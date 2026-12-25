@@ -1,0 +1,58 @@
+--- a/chrome/browser/ssl/BUILD.gn
++++ b/chrome/browser/ssl/BUILD.gn
+@@ -115,6 +115,8 @@ source_set("impl") {
+   public_deps = [ ":ssl" ]
+ 
+   deps = [
++    "//brave/components/brave_shields/core/browser",
++    "//brave/components/https_upgrade_exceptions/browser",
+     "//chrome/browser:browser_process",
+     "//chrome/browser:browser_process_platform_part",
+     "//chrome/browser/content_settings:content_settings_factory",
+--- a/chrome/browser/ssl/https_upgrades_util.cc
++++ b/chrome/browser/ssl/https_upgrades_util.cc
+@@ -6,6 +6,8 @@
+ 
+ #include "base/feature_list.h"
+ #include "base/values.h"
++#include "brave/components/brave_shields/core/browser/brave_shields_utils.h"
++#include "chrome/browser/content_settings/host_content_settings_map_factory.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/safe_browsing/advanced_protection/advanced_protection_status_manager.h"
+ #include "chrome/browser/safe_browsing/advanced_protection/advanced_protection_status_manager_factory.h"
+@@ -25,6 +27,15 @@
+ using HttpInterstitialState =
+     security_interstitials::https_only_mode::HttpInterstitialState;
+ 
++namespace {
++
++bool IsHttpsRequiredByShields(const GURL& url, Profile* profile) {
++  return brave_shields::ShouldForceHttps(
++      HostContentSettingsMapFactory::GetForProfile(profile), url);
++}
++
++}  // namespace
++
+ bool IsHostnameInHttpAllowlist(const GURL& url, PrefService* prefs) {
+   const base::ListValue& allowed_hosts = prefs->GetList(prefs::kHttpAllowlist);
+ 
+@@ -75,7 +86,8 @@ ComputeInterstitialState(content::WebCon
+   security_interstitials::https_only_mode::HttpInterstitialState
+       interstitial_state;
+   interstitial_state.enabled_by_pref =
+-      prefs && prefs->GetBoolean(prefs::kHttpsOnlyModeEnabled);
++      (prefs && prefs->GetBoolean(prefs::kHttpsOnlyModeEnabled)) ||
++      IsHttpsRequiredByShields(url, profile);
+ 
+   if (base::FeatureList::IsEnabled(features::kHttpsFirstModeIncognito) &&
+       profile->IsPrimaryOTRProfileWithRegularParent() && prefs &&
+--- a/chrome/browser/ui/navigator/browser_navigator_params_utils.cc
++++ b/chrome/browser/ui/navigator/browser_navigator_params_utils.cc
+@@ -79,7 +79,6 @@ content::NavigationController::LoadURLPa
+   // |frame_tree_node_id| is invalid for main frame navigations.
+   if (params->frame_tree_node_id.is_null() && target_contents) {
+     bool force_no_https_upgrade =
+-        params->url_typed_with_http_scheme ||
+         params->captive_portal_window_type !=
+             captive_portal::CaptivePortalWindowType::kNone;
+     std::unique_ptr<ChromeNavigationUIData> navigation_ui_data =

@@ -1,0 +1,71 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+import("//mojo/public/tools/bindings/mojom.gni")
+
+mojom("mojom") {
+  sources = [ "shields_ui.mojom" ]
+  webui_module_path = "/"
+}
+
+source_set("constants") {
+  sources = [ "shields_ui_constants.h" ]
+}
+
+source_set("shields") {
+  sources = [
+    "shields_page_handler.cc",
+    "shields_page_handler.h",
+    "shields_page_ui.cc",
+    "shields_page_ui.h",
+    "shields_panel_handler.cc",
+    "shields_panel_handler.h",
+    "shields_panel_ui.cc",
+    "shields_panel_ui.h",
+    "shields_ui_modes.h",
+    "shields_ui_strings.cc",
+    "shields_ui_strings.h",
+  ]
+
+  public_deps = [
+    ":constants",
+    ":mojom",
+    "//base",
+    "//brave/browser/brave_shields",
+    "//brave/components/brave_shields/content/browser",
+    "//chrome/browser/ui/tabs:tabs_public",
+    "//chrome/browser/ui/webui/top_chrome",
+    "//components/content_settings/core/browser",
+    "//components/prefs",
+    "//content/public/browser",
+    "//mojo/public/cpp/bindings",
+    "//ui/webui",
+  ]
+
+  deps = [
+    "//brave/browser:browser_process",
+    "//brave/browser/cosmetic_filters:content_picker",
+    "//brave/browser/resources/shields:resources",
+    "//brave/components/brave_shields/core/browser",
+    "//brave/components/brave_shields/core/common",
+    "//brave/components/brave_shields/core/common:mojom",
+    "//brave/components/constants",
+    "//brave/components/de_amp/common",
+    "//brave/components/debounce/core/common",
+    "//chrome/browser:browser_process",
+    "//chrome/browser/content_settings:content_settings_factory",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:singleton_tabs",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/browser/ui/webui:theme_source",
+    "//chrome/browser/ui/webui:webui_util",
+    "//components/content_settings/core/browser:cookie_settings",
+    "//components/content_settings/core/common",
+    "//components/strings:components_strings_grit",
+    "//content/public/common",
+    "//ui/base",
+    "//url",
+  ]
+}

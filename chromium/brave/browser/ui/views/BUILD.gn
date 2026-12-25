@@ -1,0 +1,37 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+source_set("shields_button") {
+  sources = [
+    "shields_button.cc",
+    "shields_button.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//brave/browser/brave_shields",
+    "//chrome/browser/ui/tabs:tabs_public",
+    "//components/prefs",
+    "//ui/base/interaction",
+    "//ui/base/metadata",
+    "//ui/views",
+  ]
+
+  deps = [
+    "//base:i18n",
+    "//brave/browser/ui/webui/shields",
+    "//brave/components/constants",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:layout_constants",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/color:color_headers",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/browser/ui/views/bubble",
+    "//chrome/browser/ui/views/location_bar:location_bar",
+    "//components/strings:components_strings_grit",
+    "//components/vector_icons",
+    "//ui/base",
+    "//url",
+  ]
+}

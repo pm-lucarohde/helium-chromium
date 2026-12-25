@@ -10,14 +10,12 @@
 
 #include "base/check.h"
 #include "base/compiler_specific.h"
-#include "base/debug/alias.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
 #include "base/hash/hash.h"
 #include "base/notreached.h"
 #include "base/numerics/byte_conversions.h"
 #include "base/numerics/safe_conversions.h"
-#include "brave/components/brave_user_agent/common/brand_names.h"
 #include "brave/third_party/blink/renderer/brave_farbling_constants.h"
 #include "brave/third_party/blink/renderer/brave_font_whitelist.h"
 #include "build/build_config.h"
@@ -145,7 +143,6 @@ blink::WebContentSettingsClient* GetContentSettingsClientFor(
     return worker_or_worklet->ContentSettingsClient();
   }
 
-  DEBUG_ALIAS_FOR_OBJECT(context_alias, context);
   NOTREACHED() << "Unhandled ExecutionContext type";
 }
 
@@ -211,23 +208,6 @@ bool BlockScreenFingerprinting(ExecutionContext* context,
   return level != BraveFarblingLevel::OFF;
 }
 
-blink::UserAgentMetadata MaybeHideBraveBrand(
-    ExecutionContext* context,
-    blink::UserAgentMetadata metadata) {
-  if (!context || !BraveSessionCache::From(*context).ShouldHideBraveBrand()) {
-    return metadata;
-  }
-  for (auto* brand_list :
-       {&metadata.brand_version_list, &metadata.brand_full_version_list}) {
-    for (auto& brand_version : *brand_list) {
-      if (brand_version.brand == brave_user_agent::kBraveBrand) {
-        brand_version.brand = brave_user_agent::kGoogleChromeBrand;
-      }
-    }
-  }
-  return metadata;
-}
-
 int FarbledPointerScreenCoordinate(const DOMWindow* view,
                                    FarbleKey key,
                                    int client_coordinate,
@@ -255,7 +235,6 @@ BraveSessionCache::BraveSessionCache(ExecutionContext& context)
     default_shields_settings_ = settings_client->GetBraveShieldsSettings(
         ContentSettingsType::BRAVE_WEBCOMPAT_NONE);
     if (!default_shields_settings_) {
-      DEBUG_ALIAS_FOR_OBJECT(settings_client_alias, settings_client);
       base::debug::DumpWithoutCrashing();
       default_shields_settings_ = brave_shields::mojom::ShieldsSettings::New();
     }
@@ -499,7 +478,6 @@ BraveFarblingLevel BraveSessionCache::GetBraveFarblingLevel(
           settings_client->GetBraveShieldsSettings(webcompat_content_settings);
       // https://github.com/brave/brave-browser/issues/41889 debug.
       if (!shields_settings) {
-        DEBUG_ALIAS_FOR_OBJECT(settings_client_alias, settings_client);
         base::debug::DumpWithoutCrashing();
         return default_shields_settings_->farbling_level;
       }

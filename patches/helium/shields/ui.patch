@@ -1,0 +1,320 @@
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -657,5 +657,8 @@
+ #define IDC_OPEN_CONTAINERS_SETTING     56454
+ #define IDC_NEW_TEMPORARY_CONTAINER     56458
+ 
++// Shields
++#define IDC_SHIELDS_PICK_ELEMENT        56460
++
+ 
+ #endif  // CHROME_APP_CHROME_COMMAND_IDS_H_
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1115,6 +1115,7 @@ source_set("core") {
+     ":unexpire_flags",
+     ":universal_web_contents_observers",
+     "//base/allocator:buildflags",
++    "//brave/browser/ui/webui/shields",
+     "//brave/components/containers/content/browser",
+     "//brave/components/containers/core/common",
+     "//build/config/linux/dbus:buildflags",
+--- a/chrome/browser/chrome_browser_interface_binders_webui.cc
++++ b/chrome/browser/chrome_browser_interface_binders_webui.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/chrome_browser_interface_binders_webui.h"
+ 
++#include "brave/browser/ui/webui/shields/shields_page_ui.h"
++#include "brave/browser/ui/webui/shields/shields_panel_ui.h"
+ #include "build/android_buildflags.h"
+ #include "chrome/browser/browser_actuator/internals/browser_actuator_internals.mojom.h"
+ #include "chrome/browser/browser_actuator/internals/browser_actuator_internals_ui.h"
+@@ -305,6 +307,11 @@ void PopulateChromeWebUIFrameBindersPart
+       subresource_filter::mojom::SubresourceFilterInternalsHandler,
+       subresource_filter::SubresourceFilterInternalsUI>(map);
+ 
++  RegisterWebUIControllerInterfaceBinder<shields_ui::mojom::PageHandlerFactory,
++                                         ShieldsPageUI>(map);
++  RegisterWebUIControllerInterfaceBinder<
++      shields_ui::mojom::PanelHandlerFactory, ShieldsPanelUI>(map);
++
+   RegisterWebUIControllerInterfaceBinder<suggest_internals::mojom::PageHandler,
+                                          SuggestInternalsUI>(map);
+ 
+--- a/chrome/browser/renderer_context_menu/BUILD.gn
++++ b/chrome/browser/renderer_context_menu/BUILD.gn
+@@ -113,6 +113,7 @@ source_set("impl") {
+     ]
+ 
+     deps += [
++      "//brave/browser/cosmetic_filters:content_picker",
+       "//chrome/app:command_ids",
+       "//chrome/app:generated_resources",
+       "//chrome/browser:browser_features",
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -36,6 +36,7 @@
+ #include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "base/system/sys_info.h"
++#include "brave/browser/cosmetic_filters/content_picker.h"
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/app/chrome_command_ids.h"
+@@ -1945,6 +1946,11 @@ void RenderViewContextMenu::AppendDevelo
+     }
+   }
+ 
++  if (IsCommandIdEnabled(IDC_SHIELDS_PICK_ELEMENT)) {
++    menu_model_.AddItemWithStringId(IDC_SHIELDS_PICK_ELEMENT,
++                                    IDS_SHIELDS_PICK_ELEMENT);
++  }
++
+   menu_model_.AddItemWithStringId(IDC_CONTENT_CONTEXT_INSPECTELEMENT,
+                                   IDS_CONTENT_CONTEXT_INSPECTELEMENT);
+ }
+@@ -3616,6 +3622,9 @@ bool RenderViewContextMenu::IsCommandIdE
+     case IDC_CONTENT_CONTEXT_VIEWFRAMESOURCE:
+       return IsViewSourceEnabled();
+ 
++    case IDC_SHIELDS_PICK_ELEMENT:
++      return brave::CanLaunchContentPicker(GetBrowser());
++
+     case IDC_CONTENT_CONTEXT_INSPECTELEMENT:
+     case IDC_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE:
+     case IDC_CONTENT_CONTEXT_INSPECTELEMENT_WITH_DEVTOOLS:
+@@ -3941,6 +3950,12 @@ void RenderViewContextMenu::OpenURLWithE
+ }
+ 
+ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
++  // Not part of the metrics below.
++  if (id == IDC_SHIELDS_PICK_ELEMENT) {
++    brave::LaunchContentPicker(GetBrowser());
++    return;
++  }
++
+   RenderViewContextMenuBase::ExecuteCommand(id, event_flags);
+   if (command_executed_) {
+     return;
+--- a/chrome/browser/resources/BUILD.gn
++++ b/chrome/browser/resources/BUILD.gn
+@@ -442,6 +442,7 @@ group("dev_ui_resources") {
+     "subresource_filter:resources",
+     "suggest_internals:resources",
+     "usb_internals:resources",
++    "//brave/browser/resources/shields:resources",
+     "//components/actor/core/internals/resources",
+     "//components/autofill/core/browser/autofill_and_password_manager_internals:resources",
+     "//components/commerce/core/internals/resources",
+@@ -525,6 +526,7 @@ repack("dev_ui_paks") {
+     "$root_gen_dir/chrome/omnibox_internals_resources.pak",
+     "$root_gen_dir/chrome/predictors_resources.pak",
+     "$root_gen_dir/chrome/segmentation_internals_resources.pak",
++    "$root_gen_dir/chrome/shields_ui_resources.pak",
+     "$root_gen_dir/chrome/suggest_internals_resources.pak",
+     "$root_gen_dir/chrome/usb_internals_resources.pak",
+     "$root_gen_dir/components/autofill_and_password_manager_internals_resources.pak",
+--- a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
+@@ -24,6 +24,10 @@ export function getHtml(this: SettingsPr
+       sub-label="$i18n{clearBrowsingDataDescription}"
+       @click="${this.onClearBrowsingDataClick_}">
+   </cr-link-row>
++  <cr-link-row id="shieldsLinkRow" start-icon="settings20:shield" class="hr"
++      label="$i18n{shieldsTitle}" sub-label="$i18n{shieldsLinkDescription}"
++      @click="${this.onShieldsClick_}" external>
++  </cr-link-row>
+   ${this.heliumNoiseAvailable_ ? html`
+     <cr-link-row id="noiseLinkRow" start-icon="settings20:shield" class="hr"
+         label="$i18n{noiseTitle}" sub-label="$i18n{noiseLinkDescription}"
+--- a/chrome/browser/resources/settings/privacy_page/privacy_page.ts
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page.ts
+@@ -23,6 +23,7 @@ import type {CrToastElement} from 'chrom
+ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+ import {assert, assertNotReached} from 'chrome://resources/js/assert.js';
+ import {focusWithoutInk} from 'chrome://resources/js/focus_without_ink.js';
++import {OpenWindowProxyImpl} from 'chrome://resources/js/open_window_proxy.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import {loadTimeData} from '../i18n_setup.js';
+@@ -128,6 +129,12 @@ export class SettingsPrivacyPageElement
+     Router.getInstance().navigateTo(routes.COOKIES);
+   }
+ 
++  protected onShieldsClick_() {
++    this.interactedWithPage_();
++
++    OpenWindowProxyImpl.getInstance().openUrl('chrome://shields/');
++  }
++
+   protected onNoiseClick_() {
+     this.interactedWithPage_();
+ 
+--- a/chrome/browser/ui/views/location_bar/BUILD.gn
++++ b/chrome/browser/ui/views/location_bar/BUILD.gn
+@@ -73,6 +73,7 @@ source_set("impl") {
+   deps = [
+     ":icon_label_bubble",
+     ":location_bar",
++    "//brave/browser/ui/views:shields_button",
+     "//chrome/browser:defaults",
+     "//chrome/browser/ui:browser_command_controller",
+     "//chrome/browser/ui:browser_commands",
+--- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
++++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
+@@ -18,6 +18,7 @@
+ #include "base/metrics/field_trial_params.h"
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/trace_event/trace_event.h"
++#include "brave/browser/ui/views/shields_button.h"
+ #include "build/build_config.h"
+ #include "chrome/app/vector_icons/vector_icons.h"
+ #include "chrome/browser/actor/ui/actor_ui_window_controller.h"
+@@ -573,6 +574,10 @@ void LocationBarView::Init() {
+     }
+   }
+ 
++  if (browser_ && browser_->GetTabStripModel()) {
++    shields_button_ = AddChildView(std::make_unique<ShieldsButton>(browser_));
++  }
++
+   auto clear_all_button = views::CreateVectorImageButton(base::BindRepeating(
+       static_cast<void (OmniboxView::*)(const std::u16string&)>(
+           &OmniboxView::SetUserText),
+@@ -987,6 +992,11 @@ void LocationBarView::Layout(PassKey) {
+     }
+   };
+ 
++  if (shields_button_) {
++    add_trailing_decoration(shields_button_, /*intra_item_padding=*/0,
++                            /*edge_padding=*/trailing_decorations_edge_padding);
++  }
++
+   if (features::IsPageActionsElevatedToolbarEnabled()) {
+     if (page_action_container_ && page_action_container_->GetVisible()) {
+       const bool is_capsule_active = page_action_container_->IsCapsuleActive();
+@@ -1564,6 +1574,9 @@ int LocationBarView::GetMinimumLeadingWi
+ 
+ int LocationBarView::GetMinimumTrailingWidth() const {
+   int trailing_width = IncrementalMinimumWidth(page_action_container_);
++  if (shields_button_) {
++    trailing_width += IncrementalMinimumWidth(shields_button_);
++  }
+ 
+   for (ContentSettingImageView* content_setting_view : content_setting_views_) {
+     trailing_width += IncrementalMinimumWidth(content_setting_view);
+--- a/chrome/browser/ui/views/location_bar/location_bar_view.h
++++ b/chrome/browser/ui/views/location_bar/location_bar_view.h
+@@ -53,6 +53,7 @@
+ #endif  // BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
+ 
+ class BrowserWindowInterface;
++class ShieldsButton;
+ class CommandUpdater;
+ class ContentSettingBubbleModelDelegate;
+ class LocationBarProgressView;
+@@ -641,6 +642,9 @@ class LocationBarView
+ 
+   // An [x] that appears in touch mode (when the OSK is visible) and allows the
+   // user to clear all text.
++  // Null if there are no tabs.
++  raw_ptr<ShieldsButton> shields_button_ = nullptr;
++
+   raw_ptr<views::ImageButton> clear_all_button_ = nullptr;
+ 
+   // A label to show the AI Mode hint text.
+--- a/chrome/browser/ui/webui/BUILD.gn
++++ b/chrome/browser/ui/webui/BUILD.gn
+@@ -42,6 +42,7 @@ source_set("configs") {
+   ]
+ 
+   deps = [
++    "//brave/browser/ui/webui/shields",
+     ":gcm_internals_ui",
+     ":net_export_ui",
+     ":ntp_tiles_internals_ui",
+--- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
++++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/webui/chrome_web_ui_configs.h"
+ 
++#include "brave/browser/ui/webui/shields/shields_page_ui.h"
++#include "brave/browser/ui/webui/shields/shields_panel_ui.h"
+ #include "build/android_buildflags.h"
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+@@ -272,6 +274,8 @@ void RegisterChromeWebUIConfigs() {
+ 
+   auto& map = content::WebUIConfigMap::GetInstance();
+   map.AddWebUIConfig(std::make_unique<AccessibilityUIConfig>());
++  map.AddWebUIConfig(std::make_unique<ShieldsPageUIConfig>());
++  map.AddWebUIConfig(std::make_unique<ShieldsPanelUIConfig>());
+   map.AddWebUIConfig(std::make_unique<AutofillInternalsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<BluetoothInternalsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<chrome_urls::ChromeUrlsUIConfig>());
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -2770,6 +2770,8 @@ void AddPrivacyStrings(content::WebUIDat
+       {"securityPageTitle", IDS_SETTINGS_NETWORK_AND_SECURITY},
+       {"securityPageDescription",
+        IDS_SETTINGS_NETWORK_AND_SECURITY_DESCRIPTION},
++      {"shieldsTitle", IDS_SHIELDS_TITLE},
++      {"shieldsLinkDescription", IDS_SHIELDS_SETTINGS_LINK_DESCRIPTION},
+       {"noiseTitle", IDS_SETTINGS_NOISE},
+       {"noiseLinkDescription", IDS_SETTINGS_NOISE_LINK_DESCRIPTION},
+       {"noiseToggleDescription", IDS_SETTINGS_NOISE_TOGGLE_DESCRIPTION},
+--- a/chrome/browser_exposed_mojom_targets.gni
++++ b/chrome/browser_exposed_mojom_targets.gni
+@@ -73,6 +73,7 @@ browser_exposed_mojom_targets = [
+   "//chrome/browser/ui/webui/signin/signout_confirmation:mojo_bindings",
+   "//chrome/browser/ui/webui/skills:mojo_bindings",
+   "//chrome/browser/ui/webui/subresource_filter:mojo_bindings",
++  "//brave/browser/ui/webui/shields:mojom",
+   "//chrome/browser/ui/webui/suggest_internals:mojo_bindings",
+   "//chrome/browser/ui/webui/tab_search:mojo_bindings",
+   "//chrome/browser/ui/webui/tab_strip_internals:mojo_bindings",
+--- a/tools/gritsettings/resource_ids.spec
++++ b/tools/gritsettings/resource_ids.spec
+@@ -844,6 +844,10 @@
+     "META": {"sizes": {"includes": [10]}},
+     "includes": [5000],
+   },
++  "<(SHARED_INTERMEDIATE_DIR)/brave/browser/resources/shields/resources.grd": {
++    "META": {"sizes": {"includes": [40]}},
++    "includes": [5010],
++  },
+   "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/support_tool/resources.grd": {
+     "META": {"sizes": {"includes": [30]}},
+     "includes": [5020],
+--- a/third_party/lit/v3_0/BUILD.gn
++++ b/third_party/lit/v3_0/BUILD.gn
+@@ -24,6 +24,7 @@ ts_library("build_ts") {
+     # dependency to CrOS-only UIs (to reduce coupling between Desktop and CrOS
+     # and reduce the maintenance burden for the Desktop WebUI team).
+ 
++    "//brave/browser/resources/shields:build_ts",
+     "//chrome/browser/resources/about_sys:build_ts",
+     "//chrome/browser/resources/access_code_cast:build_ts",
+     "//chrome/browser/resources/actor_overlay:build_ts",
+--- a/tools/metrics/histograms/metadata/page/histograms.xml
++++ b/tools/metrics/histograms/metadata/page/histograms.xml
+@@ -1106,6 +1106,7 @@ chromium-metrics-reviews@google.com.
+   <variant name=".PerformanceSidePanel"/>
+   <variant name=".ReadAnythingUntrusted"/>
+   <variant name=".ReadingList"/>
++  <variant name=".ShieldsPanel"/>
+   <variant name=".ReloadButtonUI"/>
+   <variant name=".ShoppingInsightsSidePanel"/>
+   <variant name=".TabSearch"/>
+--- a/tools/metrics/histograms/metadata/ui/histograms.xml
++++ b/tools/metrics/histograms/metadata/ui/histograms.xml
+@@ -200,6 +200,7 @@ chromium-metrics-reviews@google.com.
+   <variant name=".PerformanceSidePanel"/>
+   <variant name=".ReadAnythingUntrusted"/>
+   <variant name=".ReadingList"/>
++  <variant name=".ShieldsPanel"/>
+   <variant name=".ReloadButtonUI"/>
+   <variant name=".ShoppingInsightsSidePanel"/>
+   <variant name=".TabSearch"/>

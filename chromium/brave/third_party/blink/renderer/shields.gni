@@ -1,0 +1,25 @@
+# Copyright 2026 The Helium Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+# Files that have to be part of the components of Blink.
+shields_blink_platform_sources = [
+  "//brave/third_party/blink/renderer/platform/brave_audio_farbling_helper.cc",
+  "//brave/third_party/blink/renderer/platform/brave_audio_farbling_helper.h",
+]
+
+shields_blink_core_sources = [
+  "//brave/third_party/blink/renderer/brave_font_whitelist.cc",
+  "//brave/third_party/blink/renderer/brave_font_whitelist.h",
+  "//brave/third_party/blink/renderer/bindings/core/webgl/webgl_farbled_extension_handler.cc",
+  "//brave/third_party/blink/renderer/bindings/core/webgl/webgl_farbled_extension_handler.h",
+  "//brave/third_party/blink/renderer/core/farbling/brave_session_cache.cc",
+  "//brave/third_party/blink/renderer/core/farbling/brave_session_cache.h",
+  "//brave/third_party/blink/renderer/core/resource_pool_limiter/resource_pool_limiter.cc",
+  "//brave/third_party/blink/renderer/core/resource_pool_limiter/resource_pool_limiter.h",
+]
+
+shields_blink_core_deps = [
+  "//brave/components/brave_shields/core/common",
+  "//brave/components/brave_shields/core/common:mojom",
+]

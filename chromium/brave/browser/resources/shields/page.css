@@ -1,0 +1,50 @@
+/* Copyright 2026 The Helium Authors
+ * You can use, redistribute, and/or modify this source code under
+ * the terms of the GPL-3.0 license that can be found in the LICENSE file. */
+
+/* #css_wrapper_metadata_start
+ * #type=style-lit
+ * #import=chrome://resources/cr_elements/cr_shared_vars.css.js
+ * #scheme=relative
+ * #css_wrapper_metadata_end */
+
+:host {
+  --shields-row-padding: 20px;
+  box-sizing: border-box;
+  color: var(--color-sys-on-surface);
+  display: block;
+  font-size: 13px;
+  line-height: 20px;
+  margin: 0 auto;
+  max-width: 720px;
+  padding: 32px 24px 64px;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 32px;
+  margin: 0 0 16px;
+}
+
+nav {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+nav a {
+  border-radius: 8px;
+  color: var(--color-sys-on-surface-subtle);
+  padding: 6px 12px;
+  text-decoration: none;
+}
+
+nav a:hover {
+  background: var(--color-sys-state-hover-on-subtle);
+}
+
+nav a[aria-current] {
+  background: var(--color-sys-tonal-container);
+  color: var(--color-sys-on-tonal-container);
+}
