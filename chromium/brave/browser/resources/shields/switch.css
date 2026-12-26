@@ -1,0 +1,83 @@
+/* Copyright 2026 The Helium Authors
+ * You can use, redistribute, and/or modify this source code under
+ * the terms of the GPL-3.0 license that can be found in the LICENSE file. */
+
+/* #css_wrapper_metadata_start
+ * #type=style-lit
+ * #scheme=relative
+ * #css_wrapper_metadata_end */
+
+:host {
+  --height: 24px;
+  --width: 40px;
+  display: block;
+  flex: none;
+}
+
+:host([large]) {
+  --height: 40px;
+  --width: 65px;
+}
+
+button {
+  background: var(--shields-off);
+  border: none;
+  border-radius: 999px;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: block;
+  height: var(--height);
+  padding: 4px;
+  width: var(--width);
+}
+
+button:hover {
+  background: var(--shields-off-hover);
+}
+
+button[aria-checked='true'] {
+  background: var(--shields-primary);
+}
+
+button[aria-checked='true']:hover {
+  background: var(--shields-primary-hover);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--shields-primary);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+#knob {
+  aspect-ratio: 1;
+  background: #fff;
+  border-radius: 50%;
+  height: 100%;
+}
+
+button[aria-checked='true'] #knob {
+  background: var(--shields-on-primary);
+  translate: calc(var(--width) - var(--height));
+}
+
+:host-context([dir='rtl']) button[aria-checked='true'] #knob {
+  translate: calc(var(--height) - var(--width));
+}
+
+/* Not when the panel opens or the site changes, only for a click. */
+button:hover,
+button:hover #knob {
+  transition: background-color 120ms ease-in-out, translate 120ms ease-in-out;
+}
+
+@media (prefers-reduced-motion) {
+  button:hover,
+  button:hover #knob {
+    transition: none;
+  }
+}

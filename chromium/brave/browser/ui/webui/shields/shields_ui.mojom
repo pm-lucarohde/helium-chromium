@@ -33,6 +33,10 @@ struct FingerprintException {
 // Everything the panel shows about the page in the active tab.
 struct Site {
   string host;
+  // For the icon of the site.
+  string url;
+  // The panel must not be higher than the window.
+  int32 window_height;
   bool enabled;
   // Set by a policy, so it can't be changed.
   bool managed;
@@ -71,12 +75,13 @@ interface PanelHandler {
   SetBlockScripts(bool block);
   SetForgetOnClose(bool forget);
   SetFingerprintException(int32 type, bool allowed);
-  // Origins, until the tab is closed.
-  AllowScriptsOnce(array<string> origins);
-  BlockScripts(array<string> origins);
-  PickElement();
+  // Addresses or origins, until the tab is closed.
+  AllowScriptsOnce(array<string> scripts);
+  BlockScripts(array<string> scripts);
   ShowBlockedElements();
   OpenSettings();
+  OpenFilterLists();
+  OpenLearnMore();
 };
 
 interface Panel {

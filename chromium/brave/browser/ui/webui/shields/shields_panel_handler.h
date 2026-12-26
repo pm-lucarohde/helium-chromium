@@ -6,6 +6,7 @@
 #define BRAVE_BROWSER_UI_WEBUI_SHIELDS_SHIELDS_PANEL_HANDLER_H_
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "base/memory/raw_ptr.h"
@@ -52,11 +53,12 @@ class ShieldsPanelHandler : public shields_ui::mojom::PanelHandler,
   void SetBlockScripts(bool block) override;
   void SetForgetOnClose(bool forget) override;
   void SetFingerprintException(int32_t type, bool allowed) override;
-  void AllowScriptsOnce(const std::vector<std::string>& origins) override;
-  void BlockScripts(const std::vector<std::string>& origins) override;
-  void PickElement() override;
+  void AllowScriptsOnce(const std::vector<std::string>& scripts) override;
+  void BlockScripts(const std::vector<std::string>& scripts) override;
   void ShowBlockedElements() override;
   void OpenSettings() override;
+  void OpenFilterLists() override;
+  void OpenLearnMore() override;
 
  private:
   // brave_shields::BraveShieldsTabHelper::Observer:
@@ -70,6 +72,7 @@ class ShieldsPanelHandler : public shields_ui::mojom::PanelHandler,
       const TabStripSelectionChange& selection) override;
 
   void ObserveTab(tabs::TabInterface* tab);
+  void OpenTab(std::string_view url);
   void CloseUI();
 
   mojo::Remote<shields_ui::mojom::Panel> panel_;

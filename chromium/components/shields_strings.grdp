@@ -42,11 +42,11 @@
   <message name="IDS_SHIELDS_TITLE" desc="Name of the feature that blocks ads and trackers.">
     Shields
   </message>
-  <message name="IDS_SHIELDS_PANEL_ON" desc="State in the Shields panel.">
-    Shields is on for this site
+  <message name="IDS_SHIELDS_PANEL_ON" desc="State in the Shields panel. The part between the stars is bold.">
+    Shields is *up* for this site
   </message>
-  <message name="IDS_SHIELDS_PANEL_OFF" desc="State in the Shields panel.">
-    Shields is off for this site
+  <message name="IDS_SHIELDS_PANEL_OFF" desc="State in the Shields panel. The part between the stars is bold.">
+    Shields is *down* for this site
   </message>
   <message name="IDS_SHIELDS_MANAGED" desc="Shown if a policy decides whether Shields is on.">
     Managed by your organization
@@ -55,16 +55,79 @@
     Ads and trackers are not blocked here.
   </message>
   <message name="IDS_SHIELDS_PANEL_BREAK_HINT" desc="Hint in the Shields panel.">
-    If this site looks broken, try turning Shields off.
+    If this site seems broken, try Shields down.
   </message>
   <message name="IDS_SHIELDS_PANEL_NO_SITE" desc="Shown in the Shields panel on pages without a site.">
     Shields only works on websites.
   </message>
-  <message name="IDS_SHIELDS_PANEL_BLOCKED" desc="Label of the number of blocked requests in the Shields panel.">
-    Blocked on this page
+  <message name="IDS_SHIELDS_PANEL_BLOCKED" desc="Follows the number of blocked requests in the Shields panel.">
+    trackers, ads, and more blocked
   </message>
   <message name="IDS_SHIELDS_PANEL_ADVANCED" desc="Button that shows more controls in the Shields panel.">
-    Settings for this site
+    Advanced options
+  </message>
+  <message name="IDS_SHIELDS_PANEL_TRACKERS_AGGRESSIVE" desc="Option for trackers and ads in the panel, without a label next to it.">
+    Aggressively block trackers &amp; ads
+  </message>
+  <message name="IDS_SHIELDS_PANEL_TRACKERS_STANDARD" desc="Option for trackers and ads in the panel, without a label next to it.">
+    Block trackers &amp; ads
+  </message>
+  <message name="IDS_SHIELDS_PANEL_TRACKERS_ALLOW" desc="Option for trackers and ads in the panel, without a label next to it.">
+    Allow all trackers &amp; ads
+  </message>
+  <message name="IDS_SHIELDS_PANEL_HTTPS_STRICT" desc="Option for HTTPS upgrades in the panel, without a label next to it.">
+    Only connect with HTTPS
+  </message>
+  <message name="IDS_SHIELDS_PANEL_HTTPS_STANDARD" desc="Option for HTTPS upgrades in the panel, without a label next to it.">
+    Upgrade connections to HTTPS
+  </message>
+  <message name="IDS_SHIELDS_PANEL_HTTPS_DISABLED" desc="Option for HTTPS upgrades in the panel, without a label next to it.">
+    Don't upgrade connections
+  </message>
+  <message name="IDS_SHIELDS_PANEL_COOKIES_ALL" desc="Option for cookies in the panel, without a label next to it.">
+    Block all cookies
+  </message>
+  <message name="IDS_SHIELDS_PANEL_COOKIES_CROSS_SITE" desc="Option for cookies in the panel, without a label next to it.">
+    Block third-party cookies
+  </message>
+  <message name="IDS_SHIELDS_PANEL_COOKIES_ALLOW" desc="Option for cookies in the panel, without a label next to it.">
+    Allow all cookies
+  </message>
+  <message name="IDS_SHIELDS_PANEL_FORGET" desc="Label of the toggle that deletes the data of a site, in the panel.">
+    Forget me when I close this site
+  </message>
+  <message name="IDS_SHIELDS_PANEL_PRIVACY_NOTE" desc="Follows the hint to turn Shields off. A link to more information comes after it.">
+    This may reduce your protection.
+  </message>
+  <message name="IDS_SHIELDS_PANEL_LEARN_MORE" desc="Link to more information about Shields.">
+    Learn more
+  </message>
+  <message name="IDS_SHIELDS_PANEL_GLOBAL_SETTINGS" desc="Button in the panel that opens the settings of Shields.">
+    Global settings
+  </message>
+  <message name="IDS_SHIELDS_PANEL_BLOCKED_ELEMENTS" desc="Label in the panel, above the button that shows blocked elements again.">
+    Blocked elements
+  </message>
+  <message name="IDS_SHIELDS_PANEL_DETAILS" desc="Name of the arrow in the panel that opens a view with details.">
+    View details
+  </message>
+  <message name="IDS_SHIELDS_PANEL_BACK" desc="Name of the button that leads back to the panel.">
+    Go back
+  </message>
+  <message name="IDS_SHIELDS_PANEL_SCRIPTS_TITLE" desc="Title of the view with scripts.">
+    Scripts
+  </message>
+  <message name="IDS_SHIELDS_PANEL_BLOCK_ALL" desc="Button that blocks all scripts in the list again.">
+    Block all
+  </message>
+  <message name="IDS_SHIELDS_PANEL_ALLOW_ALL" desc="Button that allows all scripts in the list until the tab is closed.">
+    Allow all
+  </message>
+  <message name="IDS_SHIELDS_PANEL_PROTECTIONS" desc="Title of the view with protections against fingerprinting.">
+    Fingerprinting protections
+  </message>
+  <message name="IDS_SHIELDS_PANEL_PROTECTIONS_HINT" desc="Explanation in the view with protections against fingerprinting.">
+    An applied protection does not have to mean that this page tries to fingerprint your browser.
   </message>
   <message name="IDS_SHIELDS_TRACKERS" desc="Label of the menu that sets how much is blocked.">
     Trackers and ads
@@ -126,20 +189,14 @@
   <message name="IDS_SHIELDS_FORGET_HINT" desc="Explanation of the toggle that deletes the data of a site.">
     Deletes cookies and other data after you close the site.
   </message>
-  <message name="IDS_SHIELDS_EXCEPTIONS" desc="Heading above the web features that aren't protected against fingerprinting.">
-    Real values for this site
-  </message>
-  <message name="IDS_SHIELDS_BLOCKED_REQUESTS" desc="Heading above the list of blocked addresses.">
-    Blocked requests
-  </message>
   <message name="IDS_SHIELDS_BLOCKED_SCRIPTS" desc="Heading above the list of blocked scripts.">
     Blocked scripts
   </message>
   <message name="IDS_SHIELDS_ALLOWED_SCRIPTS" desc="Heading above the list of scripts that are allowed for now.">
-    Allowed until the tab is closed
+    Allowed scripts
   </message>
   <message name="IDS_SHIELDS_ALLOW_ONCE" desc="Button that allows a blocked script until the tab is closed.">
-    Allow once
+    Allow
   </message>
   <message name="IDS_SHIELDS_BLOCK_AGAIN" desc="Button that blocks a script again.">
     Block
@@ -149,9 +206,6 @@
   </message>
   <message name="IDS_SHIELDS_SHOW_ELEMENTS" desc="Button that removes the filters the user made for a site.">
     Show blocked elements again
-  </message>
-  <message name="IDS_SHIELDS_SETTINGS" desc="Button that opens the settings of Shields.">
-    Shields settings
   </message>
   <message name="IDS_SHIELDS_DEFAULTS" desc="Heading above the settings for sites without their own.">
     Defaults

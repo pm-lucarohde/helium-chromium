@@ -1,0 +1,120 @@
+/* Copyright 2026 The Helium Authors
+ * You can use, redistribute, and/or modify this source code under
+ * the terms of the GPL-3.0 license that can be found in the LICENSE file. */
+
+/* #css_wrapper_metadata_start
+ * #type=style-lit
+ * #scheme=relative
+ * #css_wrapper_metadata_end */
+
+:host {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+select,
+select::picker(select) {
+  appearance: base-select;
+}
+
+select {
+  background: var(--shields-body);
+  border: 1px solid var(--shields-border);
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  width: 100%;
+}
+
+select:hover {
+  background: var(--shields-body);
+  border-color: var(--shields-border-hover);
+}
+
+select:focus-visible {
+  outline: 2px solid var(--shields-primary);
+}
+
+select:disabled {
+  color: var(--shields-text-tertiary);
+  cursor: default;
+}
+
+select::picker-icon {
+  display: none;
+}
+
+select button {
+  align-items: center;
+  background: none;
+  border: none;
+  color: inherit;
+  display: flex;
+  font: inherit;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 14px 10px 10px;
+  text-align: start;
+  width: 100%;
+}
+
+#value {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#count {
+  background: var(--shields-head);
+  border-radius: 6px;
+  color: var(--shields-text-secondary);
+  font: 600 12px/18px system-ui, sans-serif;
+  padding: 2px 4px;
+}
+
+cr-icon {
+  --iron-icon-fill-color: var(--shields-text-secondary);
+  --iron-icon-height: 16px;
+  --iron-icon-width: 16px;
+  flex: none;
+  margin-inline-start: 2px;
+}
+
+select::picker(select) {
+  background: var(--shields-body);
+  border: 1px solid var(--shields-divider-strong);
+  border-radius: 8px;
+  box-shadow: 0 4px 6px -4px var(--shields-shadow-color),
+      0 10px 15px -3px var(--shields-shadow-color);
+  box-sizing: border-box;
+  color: inherit;
+  margin: 4px 0;
+  padding: 4px;
+  width: anchor-size(width);
+}
+
+option {
+  border-radius: 8px;
+  padding: 10px 12px;
+  white-space: normal;
+}
+
+option::checkmark {
+  display: none;
+}
+
+option:hover,
+option:focus-visible {
+  background: var(--shields-hover);
+  outline: none;
+}
+
+option:checked {
+  background: var(--shields-selected);
+  color: var(--shields-primary);
+}

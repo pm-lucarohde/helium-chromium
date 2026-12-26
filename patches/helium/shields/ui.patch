@@ -256,7 +256,7 @@
    map.AddWebUIConfig(std::make_unique<chrome_urls::ChromeUrlsUIConfig>());
 --- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
 +++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-@@ -2770,6 +2770,8 @@ void AddPrivacyStrings(content::WebUIDat
+@@ -2781,6 +2781,8 @@ void AddPrivacyStrings(content::WebUIDat
        {"securityPageTitle", IDS_SETTINGS_NETWORK_AND_SECURITY},
        {"securityPageDescription",
         IDS_SETTINGS_NETWORK_AND_SECURITY_DESCRIPTION},
@@ -282,7 +282,7 @@
      "includes": [5000],
    },
 +  "<(SHARED_INTERMEDIATE_DIR)/brave/browser/resources/shields/resources.grd": {
-+    "META": {"sizes": {"includes": [40]}},
++    "META": {"sizes": {"includes": [80]}},
 +    "includes": [5010],
 +  },
    "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/support_tool/resources.grd": {

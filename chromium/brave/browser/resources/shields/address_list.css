@@ -4,57 +4,91 @@
 
 /* #css_wrapper_metadata_start
  * #type=style-lit
- * #import=chrome://resources/cr_elements/cr_shared_vars.css.js
  * #scheme=relative
  * #css_wrapper_metadata_end */
 
 :host {
-  display: block;
-}
-
-h3 {
-  color: var(--color-sys-on-surface-subtle);
-  font-size: 12px;
-  font-weight: 500;
-  margin: 0;
-  padding: 8px 16px 4px;
-}
-
-#list {
-  padding: 0 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
 }
 
 .item {
   align-items: center;
   display: flex;
+  font-size: 12px;
   gap: 8px;
-  min-height: 24px;
+  line-height: 18px;
+  padding: 4px 8px;
 }
 
 .address {
-  color: var(--color-sys-on-surface-subtle);
   flex: 1;
-  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+cr-icon {
+  --iron-icon-fill-color: var(--shields-text-secondary);
+  --iron-icon-height: 20px;
+  --iron-icon-width: 20px;
+  flex: none;
 }
 
 button {
   background: none;
   border: none;
   border-radius: 4px;
-  color: var(--color-sys-primary);
+  color: var(--shields-text-tertiary);
   cursor: pointer;
+  flex: none;
   font: inherit;
-  font-size: 12px;
-  padding: 2px 4px;
-}
-
-button:hover {
-  background: var(--color-sys-state-hover-on-subtle);
+  padding: 0;
 }
 
 button:focus-visible {
-  outline: 2px solid var(--color-sys-state-focus-ring);
+  outline: 2px solid var(--shields-primary);
+}
+
+.expand {
+  display: flex;
+}
+
+.expand:hover {
+  background: var(--shields-hover);
+}
+
+.action {
+  text-decoration: underline;
+}
+
+.action:hover {
+  color: var(--shields-text);
+}
+
+/* The lines from a site to its addresses. */
+.path {
+  position: relative;
+}
+
+.path cr-icon {
+  visibility: hidden;
+}
+
+.path::before {
+  --height: 40px;
+  border-block-end: 1px solid var(--shields-divider-strong);
+  border-inline-start: 1px solid var(--shields-divider-strong);
+  content: '';
+  height: var(--height);
+  inset-block-start: calc(15px - var(--height));
+  inset-inline-start: 18px;
+  position: absolute;
+  width: 10px;
+}
+
+.path.first::before {
+  --height: 24px;
 }

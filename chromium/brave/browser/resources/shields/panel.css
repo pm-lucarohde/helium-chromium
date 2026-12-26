@@ -4,124 +4,239 @@
 
 /* #css_wrapper_metadata_start
  * #type=style-lit
- * #import=chrome://resources/cr_elements/cr_shared_vars.css.js
  * #scheme=relative
  * #css_wrapper_metadata_end */
 
 :host {
-  --md-select-width: 168px;
-  color: var(--color-sys-on-surface);
-  display: block;
-  font-size: 13px;
-  line-height: 18px;
-  width: 348px;
+  display: flex;
+  flex-direction: column;
+  /* Room for the toolbar above and the edge of the window below. */
+  max-height: calc(max(var(--window-height, 0px), 600px) - 112px);
 }
 
-#head {
-  align-items: center;
+#card {
+  background: var(--shields-head);
+  border-bottom: 1px solid var(--shields-divider);
   display: flex;
+  flex-direction: column;
+  flex: none;
   gap: 12px;
-  padding: 16px;
+  padding: 12px;
+}
+
+#card[data-off] {
+  background: var(--shields-head-off);
+  color: var(--shields-text-secondary);
 }
 
 #site {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  padding: 12px;
+}
+
+#icon {
+  background: var(--shields-body);
+  border-radius: 50%;
+  box-shadow: var(--shields-shadow);
+  box-sizing: border-box;
+  flex: none;
+  height: 32px;
+  padding: 6px;
+  width: 32px;
+}
+
+#icon div {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  height: 20px;
+  width: 20px;
+}
+
+#card[data-off] #icon div {
+  filter: grayscale(1);
+}
+
+#names {
   flex: 1;
   min-width: 0;
 }
 
 #host {
-  color: var(--color-sys-on-surface);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 20px;
-  overflow: hidden;
   /* The end of a long host is what matters. */
   direction: rtl;
-  text-align: start;
+  font: 600 20px/26px system-ui, sans-serif;
+  margin: 0;
+  overflow: hidden;
+  text-align: end;
   text-overflow: ellipsis;
   white-space: nowrap;
-  unicode-bidi: plaintext;
 }
 
-#state,
-.hint {
-  color: var(--color-sys-on-surface-subtle);
-  font-size: 12px;
-  line-height: 16px;
+:host-context([dir='rtl']) #host {
+  text-align: start;
 }
 
-#count {
-  align-items: baseline;
-  background: var(--color-sys-surface-variant);
-  border-radius: 8px;
-  color: var(--color-sys-on-surface);
-  display: flex;
-  gap: 8px;
-  margin: 0 16px 8px;
-  padding: 10px 12px;
-}
-
-#number {
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
+#state {
+  font-size: 16px;
   line-height: 24px;
 }
 
-.hint {
-  padding: 0 16px 8px;
+#state [data-strong] {
+  font-weight: 600;
 }
 
-#controls {
-  max-height: 420px;
+#box {
+  align-items: center;
+  background: var(--shields-body);
+  border-radius: 16px;
+  box-shadow: var(--shields-shadow);
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 12px 8px;
+}
+
+#card[data-off] #box {
+  background: var(--shields-note);
+  padding: 12px 16px;
+}
+
+#number {
+  font: 600 22px/28px system-ui, sans-serif;
+}
+
+#advanced {
+  align-items: center;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: none;
+  font: inherit;
+  gap: 16px;
+  margin: 8px 0;
+  padding: 8px 16px;
+  text-align: start;
+  width: 100%;
+}
+
+#advanced span {
+  flex: 1;
+}
+
+#advanced cr-icon {
+  --iron-icon-fill-color: var(--shields-text-secondary);
+  --iron-icon-height: 20px;
+  --iron-icon-width: 20px;
+}
+
+#advanced:hover,
+#advanced[aria-expanded='true'] {
+  color: var(--shields-primary);
+}
+
+#advanced:hover cr-icon,
+#advanced[aria-expanded='true'] cr-icon {
+  --iron-icon-fill-color: var(--shields-primary);
+}
+
+#advanced:focus-visible {
+  outline: 2px solid var(--shields-primary);
+  outline-offset: -2px;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
 }
 
-cr-expand-button {
-  padding: 0 16px;
-  --cr-section-min-height: 40px;
+#controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px 8px;
 }
 
-h3 {
-  color: var(--color-sys-on-surface-subtle);
+.note {
+  color: var(--shields-text-tertiary);
   font-size: 12px;
-  font-weight: 500;
-  margin: 0;
-  padding: 8px 16px 4px;
+  line-height: 18px;
 }
 
 .link {
   background: none;
   border: none;
   border-radius: 4px;
-  color: var(--color-sys-primary);
+  color: inherit;
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
-  padding: 2px 4px;
+  padding: 0;
+  text-decoration: underline;
 }
 
 .link:hover {
-  background: var(--color-sys-state-hover-on-subtle);
+  color: var(--shields-primary);
 }
 
 .link:focus-visible {
-  outline: 2px solid var(--color-sys-state-focus-ring);
+  outline: 2px solid var(--shields-primary);
+}
+
+#showElements {
+  color: var(--shields-primary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+#actions {
+  border-top: 1px solid var(--shields-divider);
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 16px;
+}
+
+#card[data-off] + #actions {
+  border: none;
+}
+
+#actions button {
+  background: none;
+  border: 1px solid
+      color-mix(in srgb, var(--shields-primary), var(--shields-body) 50%);
+  border-radius: 999px;
+  color: var(--shields-primary);
+  cursor: pointer;
+  flex: 1 1 50%;
+  font: 600 14px/20px system-ui, sans-serif;
+  min-height: 44px;
+  padding: 11px 8px;
+}
+
+#actions button:hover {
+  border-color: var(--shields-primary);
+  box-shadow: var(--shields-shadow);
+}
+
+#actions button:focus-visible {
+  outline: 2px solid var(--shields-primary);
 }
 
 #foot {
-  border-top: 1px solid var(--color-sys-divider);
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-  padding: 10px 12px;
+  background: var(--shields-note);
+  border-top: 1px solid var(--shields-divider);
+  flex: none;
+  padding: 12px 8px 16px;
+  text-align: center;
 }
 
 #empty {
-  color: var(--color-sys-on-surface-subtle);
-  padding: 20px 16px;
-}
-
-#settings {
-  margin-inline-start: auto;
+  color: var(--shields-text-secondary);
+  padding: 24px 16px;
+  text-align: center;
 }

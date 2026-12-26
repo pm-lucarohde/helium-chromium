@@ -3,20 +3,23 @@
 // the terms of the GPL-3.0 license that can be found in the LICENSE file.
 
 import '/strings.m.js';
-import 'chrome://resources/cr_elements/cr_expand_button/cr_expand_button.js';
-import 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
-import './address_list.js';
-import './row.js';
-import './select.js';
+import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
+import './control.js';
+import './details.js';
+import './icons.html.js';
+import './menu.js';
+import './switch.js';
 
-import {ColorChangeUpdater} from 'chrome://resources/cr_components/color_change_listener/colors_css_updater.js';
+import {getFaviconForPageURL} from 'chrome://resources/js/icon.js';
 import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
 import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 
 import {getCss} from './panel.css.js';
 import {getHtml} from './panel.html.js';
-import type {Site} from './shields_ui.mojom-webui.js';
+import type {FingerprintException, Site} from './shields_ui.mojom-webui.js';
 import {PanelCallbackRouter, PanelHandlerFactory, PanelHandlerRemote} from './shields_ui.mojom-webui.js';
+
+type View = 'main'|'requests'|'scripts'|'protections';
 
 export class ShieldsPanelElement extends CrLitElement {
   static get is() {
@@ -36,12 +39,14 @@ export class ShieldsPanelElement extends CrLitElement {
       expanded: {type: Boolean},
       loaded: {type: Boolean},
       site: {type: Object},
+      view: {type: String},
     };
   }
 
   accessor expanded: boolean = localStorage.getItem('expanded') === 'true';
   accessor loaded: boolean = false;
   accessor site: Site|null = null;
+  accessor view: View = 'main';
 
   private handler_: PanelHandlerRemote = new PanelHandlerRemote();
   private panel_: PanelCallbackRouter = new PanelCallbackRouter();
@@ -63,6 +68,7 @@ export class ShieldsPanelElement extends CrLitElement {
   }
 
   private async show_() {
+    this.view = 'main';
     await this.update_();
     this.handler_.showUI();
   }
@@ -70,6 +76,9 @@ export class ShieldsPanelElement extends CrLitElement {
   private async update_() {
     this.site = (await this.handler_.getSite()).site;
     this.loaded = true;
+    if (this.site) {
+      this.style.setProperty('--window-height', `${this.site.windowHeight}px`);
+    }
     await this.updateComplete;
   }
 
@@ -79,22 +88,29 @@ export class ShieldsPanelElement extends CrLitElement {
     this.update_();
   }
 
-  getState(): string {
-    return loadTimeData.getString(
-        this.site!.managed     ? 'managed' :
-            this.site!.enabled ? 'up' :
-                                 'down');
+  // The text between the stars is bold.
+  getState(): Array<{text: string, strong: boolean}> {
+    const name = this.site!.managed ? 'managed' :
+        this.site!.enabled          ? 'up' :
+                                      'down';
+    return loadTimeData.getString(name).split('*').map(
+        (text, index) => ({text, strong: index % 2 === 1}));
   }
 
-  getScriptsHint(): string {
-    return this.site!.scriptsOverridden ?
-        loadTimeData.getString('scriptsOverridden') :
-        '';
+  getIconStyle(): string {
+    return `background-image: ${
+        getFaviconForPageURL(
+            this.site!.url, /*isSyncedUrlForHistoryUi=*/ false, '', 20)}`;
   }
 
-  hasExceptions(): boolean {
+  hasProtections(): boolean {
     return this.site!.blockFingerprinting &&
         this.site!.fingerprintExceptions.length > 0;
+  }
+
+  hasScripts(): boolean {
+    return this.site!.blockScripts && !this.site!.scriptsOverridden &&
+        this.site!.blockedScripts.length + this.site!.allowedScripts.length > 0;
   }
 
   protected onAdBlockModeChange(e: CustomEvent<number>) {
@@ -109,51 +125,63 @@ export class ShieldsPanelElement extends CrLitElement {
     this.change_(() => this.handler_.setCookieMode(e.detail));
   }
 
-  protected onExceptionChange(e: CustomEvent<boolean>) {
-    const type = Number((e.currentTarget as HTMLElement).dataset['type']);
+  protected onProtectionChange(e: CustomEvent<FingerprintException>) {
     this.change_(
-        () => this.handler_.setFingerprintException(type, e.detail));
+        () => this.handler_.setFingerprintException(
+            e.detail.type, !e.detail.allowed));
   }
 
-  protected onAllowOriginAction(e: CustomEvent<string>) {
-    this.change_(() => this.handler_.allowScriptsOnce([e.detail]));
+  protected onAllowScripts(e: CustomEvent<string[]>) {
+    this.change_(() => this.handler_.allowScriptsOnce(e.detail));
   }
 
-  protected onBlockOriginAction(e: CustomEvent<string>) {
-    this.change_(() => this.handler_.blockScripts([e.detail]));
+  protected onBlockScripts(e: CustomEvent<string[]>) {
+    this.change_(() => this.handler_.blockScripts(e.detail));
   }
 
-  protected onEnabledChange(e: CustomEvent<boolean>) {
+  protected onEnabledSwitchChange(e: CustomEvent<boolean>) {
     this.change_(() => this.handler_.setEnabled(e.detail));
   }
 
-  protected onFingerprintingChange(e: CustomEvent<boolean>) {
+  protected onFingerprintingSwitchChange(e: CustomEvent<boolean>) {
     this.change_(() => this.handler_.setBlockFingerprinting(e.detail));
   }
 
-  protected onScriptsChange(e: CustomEvent<boolean>) {
+  protected onScriptsSwitchChange(e: CustomEvent<boolean>) {
     this.change_(() => this.handler_.setBlockScripts(e.detail));
   }
 
-  protected onForgetChange(e: CustomEvent<boolean>) {
+  protected onForgetSwitchChange(e: CustomEvent<boolean>) {
     this.change_(() => this.handler_.setForgetOnClose(e.detail));
   }
 
-  protected onExpandedChanged(e: CustomEvent<{value: boolean}>) {
-    this.expanded = e.detail.value;
+  protected onAdvancedClick() {
+    this.expanded = !this.expanded;
     localStorage.setItem('expanded', String(this.expanded));
   }
 
-  protected onPickClick() {
-    this.handler_.pickElement();
+  protected onDetailsClick(e: Event) {
+    this.view = (e.currentTarget as HTMLElement).dataset['view'] as View;
+  }
+
+  protected onBackClick() {
+    this.view = 'main';
   }
 
   protected onShowElementsClick() {
     this.change_(() => this.handler_.showBlockedElements());
   }
 
+  protected onListsClick() {
+    this.handler_.openFilterLists();
+  }
+
   protected onSettingsClick() {
     this.handler_.openSettings();
+  }
+
+  protected onLearnMoreClick() {
+    this.handler_.openLearnMore();
   }
 }
 
@@ -163,5 +191,4 @@ declare global {
   }
 }
 
-ColorChangeUpdater.forDocument().start();
 customElements.define(ShieldsPanelElement.is, ShieldsPanelElement);

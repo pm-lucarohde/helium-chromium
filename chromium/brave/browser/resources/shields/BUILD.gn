@@ -16,10 +16,19 @@ build_webui("build") {
     "address_list.html.ts",
     "address_list.ts",
     "browser_proxy.ts",
+    "control.html.ts",
+    "control.ts",
     "defaults.html.ts",
     "defaults.ts",
+    "details.html.ts",
+    "details.ts",
+    "details_header.html.ts",
+    "details_header.ts",
     "filters.html.ts",
     "filters.ts",
+    "menu.html.ts",
+    "menu.ts",
+    "options.ts",
     "page.html.ts",
     "page.ts",
     "panel.html.ts",
@@ -28,15 +37,24 @@ build_webui("build") {
     "row.ts",
     "select.html.ts",
     "select.ts",
+    "switch.html.ts",
+    "switch.ts",
   ]
+
+  icons_html_files = [ "icons.html" ]
 
   css_files = [
     "address_list.css",
+    "control.css",
+    "details.css",
+    "details_header.css",
+    "menu.css",
     "page.css",
     "panel.css",
     "row.css",
     "section.css",
     "select.css",
+    "switch.css",
   ]
 
   mojo_files_deps =

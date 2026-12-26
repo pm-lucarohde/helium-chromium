@@ -8,17 +8,22 @@ import type {ShieldsAddressListElement} from './address_list.js';
 
 export function getHtml(this: ShieldsAddressListElement) {
   // clang-format off
-  return html`<!--_html_template_start_-->${this.addresses.length > 0 ? html`
-<h3>${this.heading}</h3>
-<div id="list">
-  ${this.addresses.map((address, index) => html`
-    <div class="item">
-      <span class="address" title="${address}">${address}</span>
-      ${this.action ? html`
-        <button data-index="${index}" @click="${this.onActionClick}">
-          ${this.action}
-        </button>` : nothing}
-    </div>`)}
-</div>` : nothing}<!--_html_template_end_-->`;
+  return html`<!--_html_template_start_-->
+${this.getItems().map(item => html`
+  <div class="item ${item.kind}">
+    ${item.kind === 'site' ? html`
+      <button class="expand" aria-label="${item.text}"
+          aria-expanded="${item.expanded ? 'true' : 'false'}"
+          data-address="${item.address}" @click="${this.onExpandClick}">
+        <cr-icon icon="shields:${item.expanded ? 'minus' : 'plus-add'}">
+        </cr-icon>
+      </button>` : html`<cr-icon icon="shields:dot"></cr-icon>`}
+    <span class="address" title="${item.address}">${item.text}</span>
+    ${this.action ? html`
+      <button class="action" data-address="${item.address}"
+          @click="${this.onActionClick}">
+        ${this.action}
+      </button>` : nothing}
+  </div>`)}<!--_html_template_end_-->`;
   // clang-format on
 }

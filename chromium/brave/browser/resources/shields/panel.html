@@ -3,12 +3,44 @@
 <head>
   <meta charset="utf-8">
   <title>$i18n{title}</title>
-  <link rel="stylesheet" href="chrome://resources/css/text_defaults_md.css">
-  <link rel="stylesheet" href="chrome://theme/colors.css?sets=ui,chrome">
   <style>
+    /* The look of Brave's panel. The colors are the tones of its blue palette
+     * for the names that its design system gives them. */
+    :root {
+      --shields-body: light-dark(#fff, #181c20);
+      --shields-head: light-dark(#eef1f6, #22262a);
+      --shields-head-off: light-dark(#e0e3e8, #383c40);
+      --shields-note: light-dark(#f7f9ff, #0d1115);
+      --shields-divider: light-dark(#e0e3e8, #2d3135);
+      --shields-divider-strong: light-dark(#c3c7cc, #43474b);
+      --shields-border: light-dark(#c3c7cc, #2d3135);
+      --shields-border-hover: light-dark(#8d9196, #5b5f63);
+      --shields-text: light-dark(#181c20, #dfe3e7);
+      --shields-text-secondary: light-dark(#41484d, #c0c7cd);
+      --shields-text-tertiary: light-dark(#5b5f63, #8d9196);
+      --shields-primary: light-dark(#07658e, #89cefc);
+      --shields-primary-hover: light-dark(#004c6c, #c7e7ff);
+      --shields-on-primary: light-dark(#fff, #00344c);
+      --shields-selected: light-dark(#e5f2ff, #00293d);
+      --shields-off: light-dark(#8d9196, #43474b);
+      --shields-off-hover: light-dark(#74777c, #5b5f63);
+      --shields-hover: light-dark(rgba(0, 0, 0, .05), rgba(255, 255, 255, .05));
+      --shields-allowed: light-dark(#1c713d, #38c971);
+      --shields-allowed-back: light-dark(#e8f6ec, #0a2716);
+      --shields-blocked: light-dark(#b4020e, #ff7f72);
+      --shields-blocked-back: light-dark(#ffedeb, #391816);
+      --shields-shadow-color: light-dark(rgba(0, 0, 0, .08), rgba(0, 0, 0, .33));
+      --shields-shadow: 0 1px 2px -1px var(--shields-shadow-color),
+          0 1px 3px 0 var(--shields-shadow-color);
+      color-scheme: light dark;
+    }
+
     body {
-      background: var(--color-sys-base-container-elevated);
+      background: var(--shields-body);
+      color: var(--shields-text);
+      font: 400 14px/22px system-ui, sans-serif;
       margin: 0;
+      width: 400px;
     }
   </style>
 </head>

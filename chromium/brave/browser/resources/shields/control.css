@@ -1,0 +1,62 @@
+/* Copyright 2026 The Helium Authors
+ * You can use, redistribute, and/or modify this source code under
+ * the terms of the GPL-3.0 license that can be found in the LICENSE file. */
+
+/* #css_wrapper_metadata_start
+ * #type=style-lit
+ * #scheme=relative
+ * #css_wrapper_metadata_end */
+
+:host {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  padding: 0 4px 0 8px;
+}
+
+cr-icon {
+  --iron-icon-height: 20px;
+  --iron-icon-width: 20px;
+  --iron-icon-fill-color: var(--shields-text-secondary);
+  flex: none;
+}
+
+#content {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+:host([text]) #content {
+  padding: 11px 8px;
+}
+
+button {
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  flex: none;
+  margin-inline-start: -4px;
+  padding: 4px;
+}
+
+button[data-hidden] {
+  visibility: hidden;
+}
+
+button:hover {
+  background: var(--shields-hover);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--shields-primary);
+}
+
+:host-context([dir='rtl']) button cr-icon {
+  scale: -1 1;
+}

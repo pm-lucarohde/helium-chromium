@@ -59,13 +59,16 @@ source_set("shields") {
     "//chrome/browser/ui:singleton_tabs",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/browser/ui/webui:favicon_source",
     "//chrome/browser/ui/webui:theme_source",
     "//chrome/browser/ui/webui:webui_util",
     "//components/content_settings/core/browser:cookie_settings",
     "//components/content_settings/core/common",
+    "//components/favicon_base",
     "//components/strings:components_strings_grit",
     "//content/public/common",
     "//ui/base",
+    "//ui/gfx/geometry",
     "//url",
   ]
 }

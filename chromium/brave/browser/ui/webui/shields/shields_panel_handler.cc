@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "brave/browser/brave_browser_process.h"
-#include "brave/browser/cosmetic_filters/content_picker.h"
 #include "brave/browser/ui/webui/shields/shields_ui_constants.h"
 #include "brave/browser/ui/webui/shields/shields_ui_modes.h"
 #include "brave/components/brave_shields/content/browser/ad_block_service.h"
@@ -21,11 +20,15 @@
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/web_contents.h"
+#include "ui/base/base_window.h"
+#include "ui/gfx/geometry/rect.h"
 #include "url/gurl.h"
 
 namespace {
 
 using brave_shields::BraveShieldsTabHelper;
+
+constexpr char kLearnMoreURL[] = "https://brave.com/privacy-features/";
 
 struct FingerprintFeature {
   ContentSettingsType type;
@@ -109,6 +112,8 @@ void ShieldsPanelHandler::GetSite(GetSiteCallback callback) {
   const GURL url = tab_helper_->GetCurrentSiteURL();
   auto site = shields_ui::mojom::Site::New();
   site->host = url.host();
+  site->url = url.GetWithoutFilename().spec();
+  site->window_height = browser_->GetWindow()->GetBounds().height();
   site->enabled = settings_->IsBraveShieldsEnabled(url);
   site->managed = settings_->IsBraveShieldsManaged(url);
   site->blocked_count = tab_helper_->GetTotalBlockedCount();
@@ -214,22 +219,17 @@ void ShieldsPanelHandler::SetFingerprintException(int32_t type, bool allowed) {
 }
 
 void ShieldsPanelHandler::AllowScriptsOnce(
-    const std::vector<std::string>& origins) {
+    const std::vector<std::string>& scripts) {
   if (tab_helper_) {
-    tab_helper_->AllowScriptsOnce(origins);
+    tab_helper_->AllowScriptsOnce(scripts);
   }
 }
 
 void ShieldsPanelHandler::BlockScripts(
-    const std::vector<std::string>& origins) {
+    const std::vector<std::string>& scripts) {
   if (tab_helper_) {
-    tab_helper_->BlockAllowedScripts(origins);
+    tab_helper_->BlockAllowedScripts(scripts);
   }
-}
-
-void ShieldsPanelHandler::PickElement() {
-  CloseUI();
-  brave::LaunchContentPicker(browser_);
 }
 
 void ShieldsPanelHandler::ShowBlockedElements() {
@@ -242,7 +242,19 @@ void ShieldsPanelHandler::ShowBlockedElements() {
 }
 
 void ShieldsPanelHandler::OpenSettings() {
-  ShowSingletonTab(browser_, GURL(shields_ui::kPageURL));
+  OpenTab(shields_ui::kPageURL);
+}
+
+void ShieldsPanelHandler::OpenFilterLists() {
+  OpenTab(shields_ui::kFiltersURL);
+}
+
+void ShieldsPanelHandler::OpenLearnMore() {
+  OpenTab(kLearnMoreURL);
+}
+
+void ShieldsPanelHandler::OpenTab(std::string_view url) {
+  ShowSingletonTab(browser_, GURL(url));
   CloseUI();
 }
 

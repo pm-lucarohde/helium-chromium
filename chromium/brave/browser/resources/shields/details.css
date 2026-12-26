@@ -1,0 +1,83 @@
+/* Copyright 2026 The Helium Authors
+ * You can use, redistribute, and/or modify this source code under
+ * the terms of the GPL-3.0 license that can be found in the LICENSE file. */
+
+/* #css_wrapper_metadata_start
+ * #type=style-lit
+ * #scheme=relative
+ * #css_wrapper_metadata_end */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+shields-details-header {
+  flex: none;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.link {
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.link:hover {
+  color: var(--shields-primary);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--shields-primary);
+}
+
+.heading {
+  align-items: center;
+  display: flex;
+  font-weight: 600;
+  justify-content: space-between;
+  padding: 8px 16px;
+}
+
+.heading .link {
+  color: var(--shields-text);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.allowed {
+  background: var(--shields-allowed-back);
+  color: var(--shields-allowed);
+}
+
+.blocked {
+  background: var(--shields-blocked-back);
+  color: var(--shields-blocked);
+}
+
+#protections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+}
+
+.protection {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}

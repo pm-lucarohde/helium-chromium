@@ -11,10 +11,11 @@
 #include "brave/browser/ui/webui/shields/shields_ui_constants.h"
 #include "brave/browser/ui/webui/shields/shields_ui_strings.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/webui/theme_source.h"
+#include "chrome/browser/ui/webui/favicon_source.h"
 #include "chrome/browser/ui/webui/webui_embedding_context.h"
 #include "chrome/grit/shields_ui_resources.h"
 #include "chrome/grit/shields_ui_resources_map.h"
+#include "components/favicon_base/favicon_url_parser.h"
 #include "content/public/browser/url_data_source.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_ui.h"
@@ -30,7 +31,9 @@ ShieldsPanelUI::ShieldsPanelUI(content::WebUI* web_ui)
   shields_ui::AddStrings(source);
   webui::SetupWebUIDataSource(source, kShieldsUiResources,
                               IDR_SHIELDS_UI_PANEL_HTML);
-  content::URLDataSource::Add(profile, std::make_unique<ThemeSource>(profile));
+  content::URLDataSource::Add(
+      profile, std::make_unique<FaviconSource>(
+                   profile, chrome::FaviconUrlFormat::kFavicon2));
 }
 
 ShieldsPanelUI::~ShieldsPanelUI() = default;
