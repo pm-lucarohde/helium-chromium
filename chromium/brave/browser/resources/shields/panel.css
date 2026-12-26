@@ -10,6 +10,7 @@
 
 :host {
   --md-select-width: 168px;
+  color: var(--color-sys-on-surface);
   display: block;
   font-size: 13px;
   line-height: 18px;
