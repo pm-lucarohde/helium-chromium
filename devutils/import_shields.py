@@ -11,6 +11,10 @@ are left in the files as merge markers. Files that import_brave.py manages are
 never touched.
 """
 
+# This is an extension of import_brave.py, kept apart so that syncing with Helium
+# causes no conflicts.
+# pylint: disable=protected-access
+
 import argparse
 import re
 import sys
@@ -58,11 +62,13 @@ def _wanted(brave_core, rev, include, exclude):
 
 def _adapt(contents):
     """Uses an existing tracing category, Brave's own needs a patch to a core Chromium header"""
-    return {path: data and data.replace(b'"brave.adblock"', b'"loading"')
-            for path, data in contents.items()}
+    return {
+        path: data and data.replace(b'"brave.adblock"', b'"loading"')
+        for path, data in contents.items()
+    }
 
 
-def main():
+def main(): # pylint: disable=too-many-locals
     """Adds, updates or diffs the vendored files"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--brave-core', required=True, help='path to a brave-core checkout')
@@ -83,10 +89,10 @@ def main():
     after = _wanted(args.brave_core, new, include, exclude)
 
     # Leave Helium's own vendored files alone
-    upstream_rev = common._REV_LINE.search((args.tree / _UPSTREAM_README).read_text(encoding='utf-8'))
+    upstream_readme = (args.tree / _UPSTREAM_README).read_text(encoding='utf-8')
     stamp = args.tree / _LIST.with_name('shields_upstream.list')
     upstream = set(stamp.read_text(encoding='utf-8').split()) if stamp.exists() else set()
-    if not upstream_rev:
+    if not common._REV_LINE.search(upstream_readme):
         sys.exit(f'no Revision in {_UPSTREAM_README}')
     before -= upstream
     after -= upstream
@@ -113,8 +119,9 @@ def main():
         path for path in sorted(local & before)
         if common._update(path, root / path, base[path], contents.get(path))
     ]
-    (args.tree / _LIST.with_name('shields_vendored.list')).write_text(
-        '\n'.join(sorted(after)) + '\n', encoding='utf-8')
+    (args.tree / _LIST.with_name('shields_vendored.list')).write_text('\n'.join(sorted(after)) +
+                                                                      '\n',
+                                                                      encoding='utf-8')
     readme.write_text(common._REV_LINE.sub(f'Revision: {new}', readme.read_text(encoding='utf-8')),
                       encoding='utf-8')
     print(f'{len(added)} added, {len(local & after)} kept or merged, '

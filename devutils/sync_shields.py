@@ -7,9 +7,10 @@ Merges Helium's latest commits and moves Shields to the newest brave-core
 release that uses the same Chromium build.
 
 Leaves conflicts in the working tree and exits with 1. Writes a summary in
-Markdown to --report. Whether the patches still apply is up to
-validate_patches.py.
+Markdown to --report. Whether the patches still apply is checked later.
 """
+
+# pylint: disable=protected-access
 
 import argparse
 import json
@@ -88,7 +89,11 @@ def _prefetch(checkout, *revs):
     subprocess.run([
         'git', '-c', 'fetch.negotiationAlgorithm=noop', 'fetch', '-q', '--no-tags',
         '--no-write-fetch-head', '--filter=blob:none', '--stdin', 'origin'
-    ], check=True, cwd=checkout, input='\n'.join(sorted(blobs)) + '\n', text=True)
+    ],
+                   check=True,
+                   cwd=checkout,
+                   input='\n'.join(sorted(blobs)) + '\n',
+                   text=True)
 
 
 def _changed_patches(checkout, old, new):
@@ -110,7 +115,12 @@ def _merge_upstream(report):
     # "#123" would link to an unrelated issue of this repository
     report.append('## Helium\n\n' + re.sub(r'#(\d+)', r'imputnet/helium/\1', commits))
     version = _git('show', 'FETCH_HEAD:chromium_version.txt')
-    if _run('git', 'merge', '-q', '-m', f'Merge Helium for Chromium {version}', 'FETCH_HEAD',
+    if _run('git',
+            'merge',
+            '-q',
+            '-m',
+            f'Merge Helium for Chromium {version}',
+            'FETCH_HEAD',
             check=False).returncode:
         conflicts = _git('diff', '--name-only', '--diff-filter=U').splitlines()
         if not conflicts:
@@ -133,8 +143,13 @@ def _update_brave(checkout, report):
     if new == old:
         return True
     _prefetch(checkout, old, new)
-    result = _run(sys.executable, 'devutils/import_shields.py', '--brave-core', str(checkout),
-                  '--rev', new, check=False)
+    result = _run(sys.executable,
+                  'devutils/import_shields.py',
+                  '--brave-core',
+                  str(checkout),
+                  '--rev',
+                  new,
+                  check=False)
     if not _git('status', '--porcelain'):
         sys.exit('import_shields.py failed')
     report.append(f'## Brave {tag}\n\n```\n{result.stdout.strip().splitlines()[-1]}\n```')
@@ -142,8 +157,12 @@ def _update_brave(checkout, report):
         report.append('Brave changed its patches for these files, compare them with ours:\n\n' +
                       '\n'.join(f'- {path}' for path in patches))
     if result.returncode:
-        files = _git('grep', '-lE', '^(<<<<<<< helium|>>>>>>> brave-core)', '--',
-                     'chromium/brave', check=False)
+        files = _git('grep',
+                     '-lE',
+                     '^(<<<<<<< helium|>>>>>>> brave-core)',
+                     '--',
+                     'chromium/brave',
+                     check=False)
         report.append('Conflicts in:\n\n' + '\n'.join(f'- {path}' for path in files.splitlines()))
         return False
     _git('add', '-A')
@@ -154,7 +173,9 @@ def _update_brave(checkout, report):
 def main():
     """CLI entrypoint"""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--brave-core', type=Path, required=True,
+    parser.add_argument('--brave-core',
+                        type=Path,
+                        required=True,
                         help='path to a brave-core checkout, is created if missing')
     parser.add_argument('--report', type=Path, help='where to write the summary')
     args = parser.parse_args()
