@@ -1,3 +1,8 @@
+> [!NOTE]
+> This is an unofficial fork of [Helium](https://github.com/imputnet/helium) with
+> [Brave](https://github.com/brave/brave-core)'s Shields built in instead of uBlock Origin.
+> It is not affiliated with Helium or Brave. Please don't report its problems to them.
+
 <div align="center">
     <img src="resources/branding/app_icon/raw.png"
         title="Helium" alt="Helium logo" width="120" />
