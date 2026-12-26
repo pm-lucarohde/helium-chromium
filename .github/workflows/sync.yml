@@ -1,6 +1,7 @@
 name: Sync with Helium and Brave
 
 # Scheduled runs need this file on the default branch, which is "shields".
+# Runs before the sync of helium-linux, which takes the result as its submodule.
 on:
   schedule:
     - cron: '17 4 * * *'
