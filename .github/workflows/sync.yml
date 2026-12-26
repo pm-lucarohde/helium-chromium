@@ -24,6 +24,8 @@ jobs:
         with:
           ref: shields
           fetch-depth: 0
+          # The default token can't push changes to workflows, which Helium makes too.
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
 
       - name: Set up CI environment
         uses: ./.github/actions/ci-setup
