@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '17 4 */3 * *'
   workflow_dispatch:
+    inputs:
+      validate:
+        description: Check the patches even if there is nothing new
+        type: boolean
+        default: false
 
 concurrency:
   group: sync
@@ -43,21 +48,23 @@ jobs:
           [ "$before" = "$(git rev-parse HEAD)" ] || echo 'changed=true' >> "$GITHUB_OUTPUT"
 
       - name: Restore Chromium download cache
-        if: steps.merge.outputs.changed
+        if: steps.merge.outputs.changed || inputs.validate
         uses: actions/cache@v5
         with:
           path: chromium_download_cache
           key: ${{ runner.os }}-chromium-download-cache-${{ hashFiles('chromium_version.txt', 'downloads.ini', 'deps.ini') }}
 
       - name: Validate patches
-        if: steps.merge.outputs.changed
+        if: steps.merge.outputs.changed || inputs.validate
         run: |
           mkdir -p chromium_download_cache
           for list in downloads.ini deps.ini; do
             ./utils/downloads.py retrieve -i "$list" -c chromium_download_cache
             ./utils/downloads.py unpack -i "$list" -c chromium_download_cache chromium_src
           done
-          ./devutils/validate_patches.py -l chromium_src -v 2>&1 | tee validation.log
+          # Like the build does it. The strict validation also fails for patches of
+          # Helium whose lines only moved, which are no problem.
+          ./utils/patches.py apply chromium_src patches 2>&1 | tee validation.log
           exit "${PIPESTATUS[0]}"
 
       - name: Push
@@ -70,8 +77,8 @@ jobs:
           report="$RUNNER_TEMP/report.md"
           touch "$report"
           if [ -f validation.log ]; then
-            printf '\n## Patches that no longer apply\n\n```\n%s\n```\n' \
-              "$(grep 'failed validation' validation.log | tail -n 40)" >> "$report"
+            printf '\n## The patch that no longer applies\n\n```\n%s\n```\n' \
+              "$(tail -n 30 validation.log)" >> "$report"
           fi
           printf '\nLog: %s/%s/actions/runs/%s\n' \
             "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$report"

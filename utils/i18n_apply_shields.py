@@ -42,8 +42,7 @@ def main():
         for name in sorted(messages.keys() - translations.keys()):
             print(f'{path.stem}: {name} is not translated', file=sys.stderr)
         entries = {
-            i18n_apply.get_id(name, messages[name].get('desc'),
-                              escape(messages[name].text.strip()),
+            i18n_apply.get_id(name, messages[name].get('desc'), escape(messages[name].text.strip()),
                               messages[name].get('meaning')): text
             for name, text in translations.items()
         }
